@@ -13,6 +13,10 @@
 ![SQLite](https://img.shields.io/badge/sqlite-node%3Asqlite-003b57)
 
 Team: Ш.Тэмүжин, С.Сүхбат, Т.Цэгц
+<<<<<<< HEAD
+=======
+Spec: *KNIGA - UML загварчлал* and *KNIGA - ERD*
+>>>>>>> origin/main
 
 ---
 
