@@ -12,7 +12,7 @@
 ![TypeScript](https://img.shields.io/badge/typescript-strict-3178c6)
 ![SQLite](https://img.shields.io/badge/sqlite-node%3Asqlite-003b57)
 
-Team: Sh. Temuujin, T. Tsegts, S. Sukhbat
+Team: Ш.Тэмүжин, С.Сүхбат, Т.Цэгц
 Design: Figma file *KNIGA - App Design*
 Spec: *KNIGA - UML загварчлал* and *KNIGA - ERD*
 
