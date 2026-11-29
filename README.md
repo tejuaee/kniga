@@ -13,7 +13,6 @@
 ![SQLite](https://img.shields.io/badge/sqlite-node%3Asqlite-003b57)
 
 Team: Ш.Тэмүжин, С.Сүхбат, Т.Цэгц
-Design: Figma file *KNIGA - App Design*
 Spec: *KNIGA - UML загварчлал* and *KNIGA - ERD*
 
 ---
