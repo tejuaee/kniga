@@ -57,6 +57,7 @@ images for it from Open Library.
 | **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                                                                          |
 | **Lists**         | Public or private ordered lists (up to 500 books), with reordering, likes, comments, and "Add to list" from any book page                                                                  |
 | **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments (on reviews and lists) and follows                                           |
+| **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status                                                                                |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
 
 ---
@@ -97,6 +98,7 @@ server/
   auth.js           sign-up, login, sessions, email verification, password reset, rate limits
   oauth.js          Google sign-in (OAuth code flow), account linking by email
   account.js        settings: change password, email, username; delete account
+  critics.js        critic verification requests
   books.js          catalog search (+ Open Library fallback), book pages, read / liked / want-to-read status
   logs.js           diary entries: validation, tags, CRUD
   lists.js          reading lists and their ordered items
@@ -153,7 +155,7 @@ one on their most recent rated entry. Book averages count one rating per reader.
 
 `users`, `sessions`, `email_verifications`, `password_resets`, `oauth_accounts`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
 liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes`, `dislikes`, `comments`,
-`notifications`, `lists`, `list_items`. See `server/db/schema.sqlite.sql`.
+`notifications`, `lists`, `list_items`, `critic_requests`. See `server/db/schema.sqlite.sql`.
 
 </details>
 
@@ -208,7 +210,7 @@ Copy `.env.example` to `.env`. Every variable is optional.
 - [x] Password reset
 - [ ] A real email provider (the mailer is a single `send()` to swap)
 - [ ] Postgres job in CI
-- [ ] Critic verification and patron covers
+- [ ] Admin review of critic requests, and patron covers
 - [ ] Import from Goodreads CSV
 
 ## Contributing

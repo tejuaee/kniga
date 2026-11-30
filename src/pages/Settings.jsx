@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { PasswordField, TextField } from '../components/Fields';
+import { STATUS_TEXT } from './CriticRequest';
 
 const offline = () => new ApiError(0, 'Could not reach Kniga. Check your connection.');
 
@@ -63,7 +65,39 @@ function SettingsCard({ title, description, submitLabel, danger = false, disable
   );
 }
 
-/** `/settings`: username, email, password, delete account. */
+/** Critic verification: where the reader's request stands, and a link to the form. */
+function CriticCard() {
+  const [state, setState] = useState(null);
+  useEffect(() => {
+    api('/critic-requests/mine')
+      .then(setState)
+      .catch(() => {});
+  }, []);
+  if (!state) return null;
+  const status = state.request && STATUS_TEXT[state.request.status];
+  return (
+    <section className="card-section settings-card">
+      <div className="section-head">
+        <h2 className="section-title">Critic verification</h2>
+        {status && <span className={`status-pill status-pill--${state.request.status}`}>{status.label}</span>}
+      </div>
+      <p className="muted small">
+        {state.role !== 'reader'
+          ? `Your account is verified (${state.role}).`
+          : status
+            ? status.text
+            : 'Write reviews for a paper, magazine or blog? Ask for a critic badge.'}
+      </p>
+      <div className="settings-form__foot">
+        <Link to="/critic" className="btn btn--ghost btn--sm">
+          {state.canApply ? (state.request ? 'Send a new request' : 'Request verification') : 'View request'}
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+/** `/settings`: username, email, password, critic verification, delete account. */
 export function Settings() {
   const { user, refresh } = useAuth();
   const [username, setUsername] = useState(user.username);
@@ -193,6 +227,8 @@ export function Settings() {
           </>
         )}
       </SettingsCard>
+
+      <CriticCard />
 
       <SettingsCard
         title="Delete account"

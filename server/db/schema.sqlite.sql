@@ -187,3 +187,17 @@ CREATE TABLE IF NOT EXISTS list_items (
   PRIMARY KEY (list_id, book_id)
 );
 CREATE INDEX IF NOT EXISTS list_items_order ON list_items(list_id, position);
+
+-- Requests to be verified as a critic. links is a JSON array of URLs to the reader's published reviews.
+-- An admin sets status to 'approved' (and users.role to 'critic') or 'rejected'. One pending request per reader.
+CREATE TABLE IF NOT EXISTS critic_requests (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  links       TEXT NOT NULL,
+  note        TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS critic_requests_user ON critic_requests(user_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS critic_requests_one_pending ON critic_requests(user_id) WHERE status = 'pending';

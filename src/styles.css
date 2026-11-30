@@ -2691,3 +2691,61 @@ button.top4__empty:hover {
 .settings-card--danger .section-title {
   color: var(--danger);
 }
+
+/* ---------- critic requests */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--linen);
+  color: var(--head);
+}
+.status-pill--pending {
+  background: #fbf0d9;
+  color: var(--accent-ink);
+}
+.status-pill--approved {
+  background: #e3f0e4;
+  color: #3f6b45;
+}
+.status-pill--rejected {
+  background: #f8e7e1;
+  color: var(--danger);
+}
+.critic-status p {
+  margin: 0 0 8px;
+}
+.critic-status__links {
+  margin: 12px 0;
+  padding-left: 18px;
+  overflow-wrap: anywhere;
+}
+.critic-status__note {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--line);
+  color: var(--text);
+  white-space: pre-wrap;
+}
+.link-fields {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.link-fields__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.link-fields__row .input {
+  flex: 1;
+  min-width: 0;
+}

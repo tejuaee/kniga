@@ -12,6 +12,7 @@ import { socialRouter } from './social.js';
 import { listsRouter } from './lists.js';
 import { oauthRouter, googleFromEnv } from './oauth.js';
 import { accountRouter } from './account.js';
+import { criticsRouter } from './critics.js';
 
 /**
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
@@ -50,6 +51,7 @@ export function createApp(db, opts = {}) {
   api.use('/logs', logsRouter(db));
   api.use('/users', usersRouter(db));
   api.use('/lists', listsRouter(db));
+  api.use('/critic-requests', criticsRouter(db));
   api.use(socialRouter(db)); // /feed, /entries, /comments, /notifications
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
