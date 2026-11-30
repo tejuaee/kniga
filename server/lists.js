@@ -4,10 +4,12 @@ import { now, one, count, inList } from './db/index.js';
 import { HttpError, h, parseId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { toBook } from './books.js';
+import { socialFor, commentsOn, addComment, notify, unnotify } from './social.js';
 
 // Lists: a reader's named, ordered collection of books.
 // Anyone can read a public list; a private one (is_public = 0) is visible only to its owner (others get 404).
 // Only the owner can change a list (others get 403).
+// Anyone who can see a list can like it and comment on it; the owner is notified (social.js).
 
 export const LIST_TITLE_MAX = 100;
 export const LIST_DESCRIPTION_MAX = 2000;
@@ -123,7 +125,23 @@ async function listDetail(db, row, viewer) {
     `SELECT b.* FROM list_items li JOIN books b ON b.id = li.book_id WHERE li.list_id = ? ORDER BY li.position`,
     [row.id],
   );
-  return { ...summary(row, viewer), bookCount: books.length, books: books.map(toBook) };
+  return {
+    ...summary(row, viewer),
+    bookCount: books.length,
+    books: books.map(toBook),
+    social: await listSocial(db, row.id, viewer),
+  };
+}
+
+/**
+ * { likes, comments, likedByMe } for one list.
+ * @param {Db} db
+ * @param {number} id
+ * @param {PublicUser | undefined} viewer
+ */
+async function listSocial(db, id, viewer) {
+  const s = (await socialFor(db, viewer?.id ?? 0, [id], 'list')).get(id);
+  return { likes: s?.likes ?? 0, comments: s?.comments ?? 0, likedByMe: s?.likedByMe ?? false };
 }
 
 /**
@@ -238,7 +256,53 @@ export function listsRouter(db) {
     h(async (req, res) => {
       const viewer = currentUser(res);
       const row = await findVisibleList(db, parseId(req.params.id, 'List not found.'), viewer);
-      res.json({ list: await listDetail(db, row, viewer) });
+      res.json({
+        list: await listDetail(db, row, viewer),
+        comments: await commentsOn(db, 'list', row.id, viewer?.id, row.user_id),
+      });
+    }),
+  );
+
+  // Like a list, or take the like back. Liking twice changes nothing. Likes notify the owner.
+  r.put(
+    '/:id/like',
+    requireAuth,
+    h(async (req, res) => {
+      const me = currentUser(res);
+      const row = await findVisibleList(db, parseId(req.params.id, 'List not found.'), me);
+      await db.transaction(async (tx) => {
+        const { changes } = await tx.run(
+          `INSERT INTO likes (user_id, target_type, target_id, created_at) VALUES (?, 'list', ?, ?) ON CONFLICT DO NOTHING`,
+          [me.id, row.id, now()],
+        );
+        if (changes)
+          await notify(tx, { to: row.user_id, actor: me.id, type: 'like', targetType: 'list', targetId: row.id });
+      });
+      res.json(await listSocial(db, row.id, me));
+    }),
+  );
+
+  r.delete(
+    '/:id/like',
+    requireAuth,
+    h(async (req, res) => {
+      const me = currentUser(res);
+      const row = await findVisibleList(db, parseId(req.params.id, 'List not found.'), me);
+      await db.run(`DELETE FROM likes WHERE user_id = ? AND target_type = 'list' AND target_id = ?`, [me.id, row.id]);
+      await unnotify(db, { to: row.user_id, actor: me.id, type: 'like', targetType: 'list', targetId: row.id });
+      res.json(await listSocial(db, row.id, me));
+    }),
+  );
+
+  // Comment on a list (delete with DELETE /api/comments/:id, in social.js)
+  r.post(
+    '/:id/comments',
+    requireAuth,
+    h(async (req, res) => {
+      const me = currentUser(res);
+      const row = await findVisibleList(db, parseId(req.params.id, 'List not found.'), me);
+      const comment = await addComment(db, me, { type: 'list', id: row.id, ownerId: row.user_id }, req.body?.body);
+      res.status(201).json({ comment });
     }),
   );
 

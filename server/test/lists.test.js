@@ -101,3 +101,62 @@ test('lists: a reader sees all their own lists, others see only public ones', as
 
   assert.equal((await api('/lists?user=nobody_here')).status, 404);
 });
+
+test('lists: likes and comments use the shared system and notify the owner', async () => {
+  const owner = await srv.signup('lia_l');
+  const fan = await srv.signup('max_l');
+  const list = (await owner('/lists', 'POST', { title: 'Cosy reads', bookIds: [1, 2] })).body.list;
+  assert.deepEqual(list.social, { likes: 0, comments: 0, likedByMe: false });
+
+  // like (twice is the same as once), shown on the list
+  assert.equal((await client()(`/lists/${list.id}/like`, 'PUT')).status, 401);
+  let r = await fan(`/lists/${list.id}/like`, 'PUT');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.body, { likes: 1, comments: 0, likedByMe: true });
+  r = await fan(`/lists/${list.id}/like`, 'PUT');
+  assert.equal(r.body.likes, 1);
+  assert.equal((await owner(`/lists/${list.id}`)).body.list.social.likes, 1);
+
+  // comment, with the same validation as review comments
+  assert.equal((await fan(`/lists/${list.id}/comments`, 'POST', { body: '  ' })).status, 400);
+  r = await fan(`/lists/${list.id}/comments`, 'POST', { body: 'Great picks!' });
+  assert.equal(r.status, 201);
+  const comment = r.body.comment;
+  assert.equal(comment.user.username, 'max_l');
+  r = await owner(`/lists/${list.id}`);
+  assert.equal(r.body.list.social.comments, 1);
+  assert.deepEqual(
+    r.body.comments.map((c) => [c.body, c.canDelete]),
+    [['Great picks!', true]],
+    'the list owner may delete comments on their list',
+  );
+
+  // the owner hears about both, with the list's title
+  const n = (await owner('/notifications')).body.notifications;
+  const like = n.find((x) => x.type === 'like');
+  const said = n.find((x) => x.type === 'comment');
+  assert.deepEqual(like.list, { id: list.id, title: 'Cosy reads' });
+  assert.equal(like.entry, null);
+  assert.deepEqual(said.list, { id: list.id, title: 'Cosy reads' });
+  assert.equal(said.comment, 'Great picks!');
+
+  // unlike takes the notification back; the owner deletes the comment, and its notification goes too
+  r = await fan(`/lists/${list.id}/like`, 'DELETE');
+  assert.deepEqual(r.body, { likes: 0, comments: 1, likedByMe: false });
+  assert.equal((await owner(`/comments/${comment.id}`, 'DELETE')).status, 200);
+  assert.equal((await owner('/notifications')).body.notifications.length, 0);
+
+  // a private list can't be liked or commented on by others
+  await owner(`/lists/${list.id}`, 'PATCH', { isPublic: false });
+  assert.equal((await fan(`/lists/${list.id}/like`, 'PUT')).status, 404);
+  assert.equal((await fan(`/lists/${list.id}/comments`, 'POST', { body: 'hi' })).status, 404);
+
+  // nobody gets notified about their own list
+  await owner(`/lists/${list.id}/like`, 'PUT');
+  await owner(`/lists/${list.id}/comments`, 'POST', { body: 'Note to self' });
+  assert.equal((await owner('/notifications')).body.notifications.length, 0);
+
+  // deleting the list takes its likes and comments with it
+  await owner(`/lists/${list.id}`, 'DELETE');
+  assert.equal(Number((await srv.db.get(`SELECT COUNT(*) AS n FROM comments WHERE target_type = 'list'`))?.n), 0);
+});

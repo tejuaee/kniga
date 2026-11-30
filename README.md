@@ -55,8 +55,8 @@ images for it from Open Library.
 | **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                                                                                     |
 | **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                                                                                                |
 | **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                                                                          |
-| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, and "Add to list" from any book page                                                                                   |
-| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments and follows                                                                  |
+| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, likes, comments, and "Add to list" from any book page                                                                  |
+| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments (on reviews and lists) and follows                                           |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
 
 ---

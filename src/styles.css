@@ -2528,6 +2528,12 @@ button.top4__empty:hover {
 .list-page {
   max-width: 820px;
 }
+.list-page__meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 .list-page__head {
   display: flex;
   flex-direction: column;
