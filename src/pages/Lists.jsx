@@ -29,11 +29,20 @@ function CoverStack({ books }) {
 const PrivateBadge = () => <span className="badge">Private</span>;
 
 // ---------- create / edit form
+/**
+ * Create / edit a list's name, description and visibility.
+ * @param {object} props
+ * @param {{ title?: string, description?: string, isPublic?: boolean }} [props.initial]
+ * @param {string} props.title
+ * @param {string} props.submitLabel
+ * @param {(values: { title: string, description: string, isPublic: boolean }) => Promise<void>} props.onSave
+ * @param {() => void} props.onClose
+ */
 export function ListFormModal({ initial, title, submitLabel, onSave, onClose }) {
   const [name, setName] = useState(initial?.title ?? '');
   const [description, setDescription] = useState(initial?.description ?? '');
   const [isPublic, setIsPublic] = useState(initial?.isPublic ?? true);
-  const [fields, setFields] = useState({});
+  const [fields, setFields] = useState(/** @type {Record<string, string>} */ ({}));
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
   const descId = useId();
@@ -126,7 +135,11 @@ export function ProfileLists({ username, isMe }) {
       {!lists && !error && <p className="hint">Loading…</p>}
       {lists && !lists.length && (
         <div className="empty">
-          <p className="muted">{isMe ? 'Group books any way you like: a reading plan, all-time favourites, a theme.' : `${username} has no public lists yet.`}</p>
+          <p className="muted">
+            {isMe
+              ? 'Group books any way you like: a reading plan, all-time favourites, a theme.'
+              : `${username} has no public lists yet.`}
+          </p>
           {isMe && (
             <button className="btn btn--secondary btn--sm" onClick={() => setCreating(true)}>
               Start your first list
@@ -287,13 +300,16 @@ export function ListPage() {
                 <Link to={`/book/${b.id}`} className="list-books__title">
                   {b.title}
                 </Link>
-                <span className="muted small">
-                  {[b.author, b.year].filter(Boolean).join(' · ')}
-                </span>
+                <span className="muted small">{[b.author, b.year].filter(Boolean).join(' · ')}</span>
               </div>
               {list.isMine && (
                 <div className="list-books__controls">
-                  <button className="icon-btn" onClick={() => move(i, i - 1)} disabled={i === 0} aria-label={`Move ${b.title} up`}>
+                  <button
+                    className="icon-btn"
+                    onClick={() => move(i, i - 1)}
+                    disabled={i === 0}
+                    aria-label={`Move ${b.title} up`}
+                  >
                     <ChevronIcon dir="up" size={16} />
                   </button>
                   <button
@@ -366,7 +382,11 @@ export function AddToListModal({ book, onClose }) {
     try {
       if (l.hasBook) await api(`/lists/${l.id}/items/${book.id}`, 'DELETE');
       else await api(`/lists/${l.id}/items`, 'POST', { bookId: book.id });
-      setLists(lists.map((x) => (x.id === l.id ? { ...x, hasBook: !l.hasBook, bookCount: x.bookCount + (l.hasBook ? -1 : 1) } : x)));
+      setLists(
+        lists.map((x) =>
+          x.id === l.id ? { ...x, hasBook: !l.hasBook, bookCount: x.bookCount + (l.hasBook ? -1 : 1) } : x,
+        ),
+      );
     } catch (e) {
       setError(errorText(e, 'Could not update the list.'));
     } finally {
@@ -403,7 +423,12 @@ export function AddToListModal({ book, onClose }) {
             {lists.map((l) => (
               <li key={l.id}>
                 <label className="check add-to-list__row">
-                  <input type="checkbox" checked={Boolean(l.hasBook)} disabled={busy === l.id} onChange={() => toggle(l)} />
+                  <input
+                    type="checkbox"
+                    checked={Boolean(l.hasBook)}
+                    disabled={busy === l.id}
+                    onChange={() => toggle(l)}
+                  />
                   <span className="add-to-list__name">{l.title}</span>
                   <span className="muted small">
                     {l.bookCount} {l.bookCount === 1 ? 'book' : 'books'} {!l.isPublic && <PrivateBadge />}
