@@ -45,6 +45,9 @@ export default [
       ...reactHooks.configs.recommended.rules,
       'react/prop-types': 'off', // props are typed with JSDoc and checked by tsc
       'react/no-unescaped-entities': 'off',
+      // New in react-hooks 7. It flags the "clear the old data, then fetch" effect every data page uses
+      // when its route id changes. Kept visible as a warning until those effects are refactored.
+      'react-hooks/set-state-in-effect': 'warn',
     },
   },
 
