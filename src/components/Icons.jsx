@@ -78,6 +78,10 @@ export const PlusIcon = ({ size = 16, className }) =>
   svg(size, className, <path d="M12 5v14M5 12h14" {...stroke} strokeWidth={2.4} />);
 /** @param {IconProps} props */
 export const XIcon = ({ size = 18, className }) => svg(size, className, <path d="M6 6l12 12M18 6L6 18" {...stroke} />);
+
+/** @param {IconProps} props */
+export const MenuIcon = ({ size = 22, className }) =>
+  svg(size, className, <path d="M4 7h16M4 12h16M4 17h16" {...stroke} />);
 /** @param {IconProps} props */
 export const SearchIcon = ({ size = 16, className }) =>
   svg(

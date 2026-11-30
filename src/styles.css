@@ -2749,3 +2749,156 @@ button.top4__empty:hover {
   flex: 1;
   min-width: 0;
 }
+
+/* ---------- phones (375px and up): hamburger nav, stacked diary, no sideways scrolling */
+.nav__burger,
+.nav-drawer,
+.nav-scrim {
+  display: none;
+}
+@media (max-width: 640px) {
+  .app-main {
+    padding: 24px 16px 64px;
+  }
+  .card-section {
+    padding: 20px 16px;
+  }
+  .nav {
+    padding: 10px 12px;
+    flex-wrap: wrap;
+  }
+  .nav__left {
+    gap: 6px;
+  }
+  .nav__right {
+    gap: 6px;
+  }
+  .nav__burger {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    color: var(--head);
+  }
+  .nav__right > .nav-search,
+  .user-menu {
+    display: none;
+  }
+  .nav__log {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+  }
+  .nav__log-text {
+    display: none;
+  }
+  .nav--open {
+    background: var(--bg);
+  }
+  .nav-drawer {
+    display: flex;
+    flex-direction: column;
+    flex-basis: 100%;
+    gap: 2px;
+    padding: 12px 0 6px;
+  }
+  .nav-drawer .nav-search {
+    width: 100%;
+    margin-bottom: 8px;
+  }
+  .nav-drawer .nav-search input {
+    padding: 10px 0;
+    font-size: 16px; /* 16px stops iOS zooming into the field */
+  }
+  .nav-drawer a,
+  .nav-drawer button {
+    padding: 12px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    text-align: left;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--head);
+    text-decoration: none;
+  }
+  .nav-drawer a.active {
+    background: var(--linen);
+  }
+  .nav-drawer__who {
+    margin: 8px 10px 0;
+  }
+  .nav-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 9;
+    background: rgb(47 58 74 / 0.25);
+  }
+
+  /* Diary: one card per entry instead of a wide table */
+  .diary {
+    overflow-x: visible;
+    padding: 4px 16px;
+  }
+  .diary__table,
+  .diary__table tbody {
+    display: block;
+  }
+  .diary__table thead {
+    display: none;
+  }
+  .diary__table tr {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'month month month'
+      'day book edit'
+      'day rating edit';
+    column-gap: 12px;
+    row-gap: 6px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .diary__table tr:last-child {
+    border-bottom: 0;
+  }
+  .diary__table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .diary__table td.diary__month {
+    grid-area: month;
+    width: auto;
+  }
+  .diary__table td.diary__month:empty {
+    display: none;
+  }
+  .diary__table td.diary__day {
+    grid-area: day;
+    width: auto;
+    align-self: center;
+    font-size: 20px;
+  }
+  .diary__table td:nth-child(3) {
+    grid-area: book;
+  }
+  .diary__table td:nth-child(4) {
+    grid-area: rating;
+  }
+  .diary__table td:last-child {
+    grid-area: edit;
+    align-self: center;
+  }
+
+  /* Profile stats: a tidy 3 × 2 grid */
+  .profile-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .profile-stats__link {
+    border-radius: 0;
+  }
+}
