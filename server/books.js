@@ -1,11 +1,16 @@
+/** @import { Db, Row, OpenLibrarySearch, AppOptions } from './types.js' */
 import { Router } from 'express';
-import { now, escapeLike } from './db/index.js';
-import { HttpError, h } from './http.js';
+import { now, escapeLike, one, count } from './db/index.js';
+import { HttpError, h, parseId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { FEATURED_TITLES } from './seed-books.js';
 import { listEntries } from './logs.js';
+import { searchDocs, coverUrl, workId } from './open-library.js';
 
-/** Database row (snake_case) → API book (camelCase). */
+/**
+ * Database row (snake_case) → API book (camelCase).
+ * @param {Row} b
+ */
 export const toBook = (b) => ({
   id: b.id,
   title: b.title,
@@ -18,23 +23,16 @@ export const toBook = (b) => ({
   pageCount: b.page_count,
 });
 
-/** UC-02 alternative flow 2a: look the title up in Open Library and save hits into the catalog. */
+/**
+ * UC-02 alternative flow 2a: look the title up in Open Library and save hits into the catalog.
+ * @type {OpenLibrarySearch}
+ */
 async function searchOpenLibrary(db, q) {
-  const url = new URL('https://openlibrary.org/search.json');
-  url.searchParams.set('q', q);
-  url.searchParams.set('limit', '10');
-  url.searchParams.set('fields', 'key,title,author_name,first_publish_year,isbn,cover_i,number_of_pages_median');
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(5000),
-    headers: { 'User-Agent': 'Kniga/0.1 (book diary app)' },
-  });
-  if (!res.ok) throw new Error(`Open Library responded ${res.status}`);
-  const data = await res.json();
-
+  const docs = await searchDocs({ q, limit: '10' });
   const results = [];
-  for (const d of data.docs ?? []) {
+  for (const d of docs) {
     if (!d.key || !d.title) continue;
-    const olid = d.key.replace('/works/', '');
+    const olid = workId(d.key);
     await db.run(
       `INSERT INTO books (title, author, cover_url, published_year, isbn, open_library_id, page_count)
        VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -42,18 +40,24 @@ async function searchOpenLibrary(db, q) {
       [
         d.title,
         d.author_name?.[0] ?? '',
-        d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : null,
+        coverUrl(d.cover_i),
         d.first_publish_year ?? null,
         d.isbn?.[0] ?? null,
         olid,
         d.number_of_pages_median ?? null,
       ],
     );
-    results.push(await db.get('SELECT * FROM books WHERE open_library_id = ?', [olid]));
+    const saved = await db.get('SELECT * FROM books WHERE open_library_id = ?', [olid]);
+    if (saved) results.push(saved);
   }
   return results;
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ * @param {number} bookId
+ */
 async function getStatus(db, userId, bookId) {
   return db.get('SELECT is_read, is_liked, want_to_read FROM user_books WHERE user_id = ? AND book_id = ?', [
     userId,
@@ -61,6 +65,10 @@ async function getStatus(db, userId, bookId) {
   ]);
 }
 
+/**
+ * @param {Db} db
+ * @param {AppOptions} [opts]
+ */
 export function booksRouter(db, opts = {}) {
   const r = Router();
   const olSearch = opts.openLibrary ?? searchOpenLibrary;
@@ -115,12 +123,13 @@ export function booksRouter(db, opts = {}) {
   r.get(
     '/:id',
     h(async (req, res) => {
-      const id = Number(req.params.id);
+      const id = parseId(req.params.id, 'Book not found.');
       const book = await db.get('SELECT * FROM books WHERE id = ?', [id]);
       if (!book) throw new HttpError(404, 'Book not found.');
 
       // Reader average uses each reader's most recent rating (one active rating per user per book).
-      const stats = await db.get(
+      const stats = await one(
+        db,
         `WITH latest AS (
            SELECT e.rating FROM log_entries e
            WHERE e.book_id = ? AND e.rating IS NOT NULL
@@ -131,9 +140,10 @@ export function booksRouter(db, opts = {}) {
          SELECT COUNT(*) AS ratings, AVG(rating) AS average FROM latest`,
         [id],
       );
-      const readers = await db.get('SELECT COUNT(*) AS n FROM user_books WHERE book_id = ? AND is_read = 1', [id]);
+      const readers = await count(db, 'SELECT COUNT(*) AS n FROM user_books WHERE book_id = ? AND is_read = 1', [id]);
 
       const user = res.locals.user;
+      /** @type {null | Record<string, unknown>} */
       let me = null;
       if (user) {
         const status = await getStatus(db, user.id, id);
@@ -149,7 +159,7 @@ export function booksRouter(db, opts = {}) {
       }
       res.json({
         book: toBook(book),
-        stats: { ratings: stats.ratings, average: stats.average, readers: readers.n },
+        stats: { ratings: Number(stats.ratings), average: stats.average, readers },
         me,
       });
     }),
@@ -161,7 +171,7 @@ export function booksRouter(db, opts = {}) {
     requireAuth,
     h(async (req, res) => {
       const user = currentUser(res);
-      const id = Number(req.params.id);
+      const id = parseId(req.params.id, 'Book not found.');
       if (!(await db.get('SELECT 1 FROM books WHERE id = ?', [id]))) throw new HttpError(404, 'Book not found.');
       const body = req.body ?? {};
       const cur = (await getStatus(db, user.id, id)) ?? { is_read: 0, is_liked: 0, want_to_read: 0 };

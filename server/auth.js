@@ -1,3 +1,5 @@
+/** @import { Request, Response, NextFunction } from 'express' */
+/** @import { Db, Row, PublicUser } from './types.js' */
 import { Router } from 'express';
 import { scrypt, randomBytes, timingSafeEqual, createHash } from 'node:crypto';
 import { HttpError, h } from './http.js';
@@ -13,6 +15,13 @@ const VERIFY_HOURS = 48;
 // ---------- passwords (scrypt, salted; format: scrypt$N$r$p$salt$hash)
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
 
+/**
+ * @param {string} password
+ * @param {Buffer} salt
+ * @param {number} keylen
+ * @param {{ N: number, r: number, p: number }} opts
+ * @returns {Promise<Buffer>}
+ */
 function scryptAsync(password, salt, keylen, opts) {
   return new Promise((resolve, reject) => {
     scrypt(password.normalize('NFKC'), salt, keylen, { ...opts, maxmem: 64 * 1024 * 1024 }, (err, key) =>
@@ -21,15 +30,21 @@ function scryptAsync(password, salt, keylen, opts) {
   });
 }
 
+/** @param {string} password */
 export async function hashPassword(password) {
   const salt = randomBytes(16);
   const key = await scryptAsync(password, salt, SCRYPT.keylen, SCRYPT);
   return ['scrypt', SCRYPT.N, SCRYPT.r, SCRYPT.p, salt.toString('base64'), key.toString('base64')].join('$');
 }
 
+/**
+ * Constant-time check of `password` against a `scrypt$N$r$p$salt$hash` string.
+ * @param {string} password
+ * @param {string} stored
+ */
 export async function verifyPassword(password, stored) {
   const [alg, N, r, p, saltB64, keyB64] = stored.split('$');
-  if (alg !== 'scrypt') return false;
+  if (alg !== 'scrypt' || !saltB64 || !keyB64) return false;
   const expected = Buffer.from(keyB64, 'base64');
   const key = await scryptAsync(password, Buffer.from(saltB64, 'base64'), expected.length, {
     N: Number(N),
@@ -42,15 +57,20 @@ export async function verifyPassword(password, stored) {
 // A real hash of a random password, used so failed lookups take as long as real checks.
 const DUMMY_HASH = hashPassword(randomBytes(12).toString('hex'));
 
-// Dummy account used by the dev-only guest login (see /dev-guest below).
+// Dummy account used by the opt-in demo guest login (see /dev-guest below).
 // Its password is a random hash, so it can't be logged into through the normal form.
 const DEV_GUEST = { username: 'dev_guest', email: 'dev_guest@kniga.local', bio: 'Developer guest account.' };
 
 // ---------- tokens
+/** @param {string} s */
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 const newToken = () => randomBytes(32).toString('base64url');
 
 // ---------- users
+/**
+ * @param {Row} u  a `users` row
+ * @returns {PublicUser}
+ */
 export const toPublicUser = (u) => ({
   id: u.id,
   username: u.username,
@@ -66,12 +86,18 @@ export const toPublicUser = (u) => ({
 const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** @param {unknown} v */
 const str = (v) => (typeof v === 'string' ? v : '');
 
+/**
+ * @param {Record<string, unknown>} body
+ * @throws {HttpError} 400 with per-field messages
+ */
 export function validateSignup(body) {
   const username = str(body.username).trim();
   const email = str(body.email).trim().toLowerCase();
   const password = str(body.password);
+  /** @type {Record<string, string>} */
   const fields = {};
 
   if (!USERNAME_RE.test(username)) fields.username = 'Use 3–20 letters, numbers or underscores.';
@@ -86,16 +112,29 @@ export function validateSignup(body) {
 }
 
 // ---------- sessions
-function parseCookies(header) {
+/** @param {string | undefined} header */
+export function parseCookies(header) {
+  /** @type {Record<string, string>} */
   const out = {};
   for (const part of (header ?? '').split(';')) {
     const i = part.indexOf('=');
     if (i < 0) continue;
-    out[part.slice(0, i).trim()] = decodeURIComponent(part.slice(i + 1).trim());
+    const raw = part.slice(i + 1).trim();
+    try {
+      out[part.slice(0, i).trim()] = decodeURIComponent(raw);
+    } catch {
+      // Malformed %-encoding in someone else's cookie must not take the request down.
+    }
   }
   return out;
 }
 
+/**
+ * @param {Db} db
+ * @param {Response} res
+ * @param {number} userId
+ * @param {boolean} remember
+ */
 async function createSession(db, res, userId, remember) {
   const token = newToken();
   const ms = remember ? REMEMBER_DAYS * 864e5 : SHORT_SESSION_HOURS * 36e5;
@@ -115,7 +154,10 @@ async function createSession(db, res, userId, remember) {
   });
 }
 
-/** Attaches res.locals.user when a valid session cookie is present. */
+/**
+ * Attaches res.locals.user when a valid session cookie is present.
+ * @param {Db} db
+ */
 export function loadUser(db) {
   return h(async (req, res, next) => {
     const token = parseCookies(req.headers.cookie)[SESSION_COOKIE];
@@ -134,14 +176,27 @@ export function loadUser(db) {
   });
 }
 
+/**
+ * @param {Request} _req
+ * @param {Response} res
+ * @param {NextFunction} next
+ */
 export function requireAuth(_req, res, next) {
   if (!res.locals.user) return next(new HttpError(401, 'Please log in first.'));
   next();
 }
 
-/** The logged-in user (only use after requireAuth). */
+/**
+ * The logged-in user (only use after requireAuth).
+ * @param {Response} res
+ * @returns {PublicUser}
+ */
 export const currentUser = (res) => res.locals.user;
 
+/**
+ * @param {Db} db
+ * @param {Row | PublicUser} user  needs id, email, username
+ */
 async function issueVerification(db, user) {
   const token = newToken();
   await db.run('DELETE FROM email_verifications WHERE user_id = ?', [user.id]);
@@ -160,7 +215,11 @@ async function issueVerification(db, user) {
 }
 
 // ---------- routes
-export function authRouter(db, { signupLimit = 20 } = {}) {
+/**
+ * @param {Db} db
+ * @param {{ signupLimit?: number, devGuest?: boolean }} [options]
+ */
+export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
   const r = Router();
   const loginLimiter = createLimiter(10, 15 * 60 * 1000);
   const signupLimiter = createLimiter(signupLimit, 60 * 60 * 1000);
@@ -172,6 +231,7 @@ export function authRouter(db, { signupLimit = 20 } = {}) {
       signupLimiter.check(req.ip ?? 'unknown');
       const { username, email, password } = validateSignup(req.body ?? {});
 
+      /** @type {Record<string, string>} */
       const fields = {};
       if (await db.get('SELECT 1 FROM users WHERE lower(username) = lower(?)', [username]))
         fields.username = 'That username is taken.';
@@ -185,6 +245,7 @@ export function authRouter(db, { signupLimit = 20 } = {}) {
         email,
         hash,
       ]);
+      if (!user) throw new Error('INSERT ... RETURNING returned no row');
 
       await issueVerification(db, user);
       await createSession(db, res, user.id, true);
@@ -223,9 +284,10 @@ export function authRouter(db, { signupLimit = 20 } = {}) {
     }),
   );
 
-  // DEV ONLY — temporary guest mode: logs straight into a shared dummy account so developers can
-  // skip the login form. Never mounted in production (`npm start` sets NODE_ENV=production).
-  if (process.env.NODE_ENV !== 'production') {
+  // Opt-in demo mode: logs straight into a shared dummy account so developers can skip the form.
+  // Mounted only when the caller asks for it (`npm run dev` passes --dev-guest), and never in
+  // production, even if asked: a shared account on a public server is an open door.
+  if (devGuest && process.env.NODE_ENV !== 'production') {
     r.post(
       '/dev-guest',
       h(async (_req, res) => {
@@ -236,6 +298,7 @@ export function authRouter(db, { signupLimit = 20 } = {}) {
              VALUES (?, ?, ?, ?, ?) RETURNING *`,
             [DEV_GUEST.username, DEV_GUEST.email, await DUMMY_HASH, DEV_GUEST.bio, now()],
           );
+          if (!user) throw new Error('INSERT ... RETURNING returned no row');
         }
         await createSession(db, res, user.id, true);
         res.json({ user: toPublicUser(user) });

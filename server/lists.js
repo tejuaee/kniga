@@ -1,6 +1,7 @@
+/** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
-import { now } from './db/index.js';
-import { HttpError, h } from './http.js';
+import { now, one, count, inList } from './db/index.js';
+import { HttpError, h, parseId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { toBook } from './books.js';
 
@@ -12,11 +13,16 @@ export const LIST_TITLE_MAX = 100;
 export const LIST_DESCRIPTION_MAX = 2000;
 export const LIST_BOOKS_MAX = 500;
 
-const inList = (ids) => ids.map(() => '?').join(',');
-
-/** Validate title / description / isPublic. `partial` = PATCH: only check what was sent. */
+/**
+ * Validate title / description / isPublic. `partial` = PATCH: only check what was sent.
+ * @param {Record<string, any>} body
+ * @param {boolean} partial
+ * @returns {{ title?: string, description?: string, isPublic?: boolean }}
+ */
 function validateList(body, partial) {
+  /** @type {{ title?: string, description?: string, isPublic?: boolean }} */
   const out = {};
+  /** @type {Record<string, string>} */
   const fields = {};
   if (!partial || body.title !== undefined) {
     const title = typeof body.title === 'string' ? body.title.trim() : '';
@@ -37,7 +43,12 @@ function validateList(body, partial) {
   return out;
 }
 
-/** A list of distinct positive integer book ids, or a 400. */
+/**
+ * A list of distinct positive integer book ids, or a 400.
+ * @param {unknown} value
+ * @param {string} [field]
+ * @returns {number[]}
+ */
 function bookIdArray(value, field = 'bookIds') {
   if (value === undefined) return [];
   if (!Array.isArray(value) || !value.every((id) => Number.isInteger(id) && id > 0))
@@ -49,19 +60,22 @@ function bookIdArray(value, field = 'bookIds') {
   return value;
 }
 
+/**
+ * @param {Db} db
+ * @param {number[]} ids
+ */
 async function assertBooksExist(db, ids) {
   if (!ids.length) return;
-  const { n } = await db.get(`SELECT COUNT(*) AS n FROM books WHERE id IN (${inList(ids)})`, ids);
+  const n = await count(db, `SELECT COUNT(*) AS n FROM books WHERE id IN (${inList(ids)})`, ids);
   if (n !== ids.length) throw new HttpError(404, 'Book not found.');
 }
 
-const parseId = (value) => {
-  const id = Number(value);
-  if (!Number.isInteger(id) || id <= 0) throw new HttpError(404, 'List not found.');
-  return id;
-};
-
-/** The list row with its owner, if the viewer may see it; otherwise 404. */
+/**
+ * The list row with its owner, if the viewer may see it; otherwise 404.
+ * @param {Db} db
+ * @param {number} id
+ * @param {PublicUser | undefined} viewer
+ */
 async function findVisibleList(db, id, viewer) {
   const row = await db.get(
     `SELECT l.*, u.username, u.avatar_url FROM lists l JOIN users u ON u.id = l.user_id WHERE l.id = ?`,
@@ -71,13 +85,22 @@ async function findVisibleList(db, id, viewer) {
   return row;
 }
 
-/** Like findVisibleList, but only the owner may go on (403 for anyone else who can see it). */
+/**
+ * Like findVisibleList, but only the owner may go on (403 for anyone else who can see it).
+ * @param {Db} db
+ * @param {number} id
+ * @param {PublicUser} viewer
+ */
 async function findOwnList(db, id, viewer) {
   const row = await findVisibleList(db, id, viewer);
-  if (row.user_id !== viewer.id) throw new HttpError(403, "You can only change your own lists.");
+  if (row.user_id !== viewer.id) throw new HttpError(403, 'You can only change your own lists.');
   return row;
 }
 
+/**
+ * @param {Row} row
+ * @param {PublicUser | undefined} viewer
+ */
 const summary = (row, viewer) => ({
   id: row.id,
   title: row.title,
@@ -89,7 +112,12 @@ const summary = (row, viewer) => ({
   updatedAt: row.updated_at,
 });
 
-/** Full list: summary + its books in order. */
+/**
+ * Full list: summary + its books in order.
+ * @param {Db} db
+ * @param {Row} row
+ * @param {PublicUser | undefined} viewer
+ */
 async function listDetail(db, row, viewer) {
   const books = await db.all(
     `SELECT b.* FROM list_items li JOIN books b ON b.id = li.book_id WHERE li.list_id = ? ORDER BY li.position`,
@@ -98,12 +126,24 @@ async function listDetail(db, row, viewer) {
   return { ...summary(row, viewer), bookCount: books.length, books: books.map(toBook) };
 }
 
+/**
+ * @param {Db} db
+ * @param {number} id
+ * @param {PublicUser | undefined} viewer
+ */
 async function reload(db, id, viewer) {
   return listDetail(db, await findVisibleList(db, id, viewer), viewer);
 }
 
+/**
+ * @param {Queries} db
+ * @param {number} id
+ */
 const touch = (db, id) => db.run('UPDATE lists SET updated_at = ? WHERE id = ?', [now(), id]);
 
+/**
+ * @param {Db} db
+ */
 export function listsRouter(db) {
   const r = Router();
 
@@ -129,6 +169,7 @@ export function listsRouter(db) {
       );
 
       // First 4 books per list, for a stacked cover preview.
+      /** @type {Map<number, ReturnType<typeof toBook>[]>} */
       const preview = new Map(rows.map((l) => [l.id, []]));
       if (rows.length) {
         const items = await db.all(
@@ -137,9 +178,10 @@ export function listsRouter(db) {
            ORDER BY li.list_id, li.position`,
           rows.map((l) => l.id),
         );
-        for (const it of items) preview.get(it.list_id).push(toBook(it));
+        for (const it of items) preview.get(it.list_id)?.push(toBook(it));
       }
 
+      /** @type {Set<number> | null} */
       let holding = null;
       const bookId = Number(req.query.book);
       if (Number.isInteger(bookId) && bookId > 0 && rows.length) {
@@ -171,7 +213,8 @@ export function listsRouter(db) {
       await assertBooksExist(db, bookIds);
       const id = await db.transaction(async (tx) => {
         const t = now();
-        const { id } = await tx.get(
+        const { id } = await one(
+          tx,
           `INSERT INTO lists (user_id, title, description, is_public, created_at, updated_at)
            VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
           [user.id, fields.title, fields.description, fields.isPublic ? 1 : 0, t, t],
@@ -194,7 +237,7 @@ export function listsRouter(db) {
     '/:id',
     h(async (req, res) => {
       const viewer = currentUser(res);
-      const row = await findVisibleList(db, parseId(req.params.id), viewer);
+      const row = await findVisibleList(db, parseId(req.params.id, 'List not found.'), viewer);
       res.json({ list: await listDetail(db, row, viewer) });
     }),
   );
@@ -204,7 +247,7 @@ export function listsRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const user = currentUser(res);
-      const row = await findOwnList(db, parseId(req.params.id), user);
+      const row = await findOwnList(db, parseId(req.params.id, 'List not found.'), user);
       const f = validateList(req.body, true);
       await db.run('UPDATE lists SET title = ?, description = ?, is_public = ?, updated_at = ? WHERE id = ?', [
         f.title ?? row.title,
@@ -222,7 +265,7 @@ export function listsRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const user = currentUser(res);
-      const row = await findOwnList(db, parseId(req.params.id), user);
+      const row = await findOwnList(db, parseId(req.params.id, 'List not found.'), user);
       await db.transaction(async (tx) => {
         // Likes, dislikes, comments and notifications point at lists by (target_type, target_id), with no foreign key.
         for (const table of ['likes', 'dislikes', 'comments', 'notifications']) {
@@ -240,14 +283,19 @@ export function listsRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const user = currentUser(res);
-      const row = await findOwnList(db, parseId(req.params.id), user);
+      const row = await findOwnList(db, parseId(req.params.id, 'List not found.'), user);
       const bookId = req.body.bookId;
-      if (!Number.isInteger(bookId) || bookId <= 0) throw new HttpError(400, 'Which book?', { bookId: 'Invalid book.' });
+      if (!Number.isInteger(bookId) || bookId <= 0)
+        throw new HttpError(400, 'Which book?', { bookId: 'Invalid book.' });
       await assertBooksExist(db, [bookId]);
       await db.transaction(async (tx) => {
-        const exists = await tx.get('SELECT 1 AS x FROM list_items WHERE list_id = ? AND book_id = ?', [row.id, bookId]);
+        const exists = await tx.get('SELECT 1 AS x FROM list_items WHERE list_id = ? AND book_id = ?', [
+          row.id,
+          bookId,
+        ]);
         if (exists) throw new HttpError(409, 'That book is already in this list.');
-        const { n, last } = await tx.get(
+        const { n, last } = await one(
+          tx,
           'SELECT COUNT(*) AS n, COALESCE(MAX(position), 0) AS last FROM list_items WHERE list_id = ?',
           [row.id],
         );
@@ -270,10 +318,13 @@ export function listsRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const user = currentUser(res);
-      const row = await findOwnList(db, parseId(req.params.id), user);
-      const bookId = Number(req.params.bookId);
+      const row = await findOwnList(db, parseId(req.params.id, 'List not found.'), user);
+      const bookId = parseId(req.params.bookId, "That book isn't in this list.");
       await db.transaction(async (tx) => {
-        const item = await tx.get('SELECT position FROM list_items WHERE list_id = ? AND book_id = ?', [row.id, bookId]);
+        const item = await tx.get('SELECT position FROM list_items WHERE list_id = ? AND book_id = ?', [
+          row.id,
+          bookId,
+        ]);
         if (!item) throw new HttpError(404, "That book isn't in this list.");
         await tx.run('DELETE FROM list_items WHERE list_id = ? AND book_id = ?', [row.id, bookId]);
         await tx.run('UPDATE list_items SET position = position - 1 WHERE list_id = ? AND position > ?', [
@@ -292,13 +343,15 @@ export function listsRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const user = currentUser(res);
-      const row = await findOwnList(db, parseId(req.params.id), user);
+      const row = await findOwnList(db, parseId(req.params.id, 'List not found.'), user);
       const bookIds = bookIdArray(req.body.bookIds);
       await db.transaction(async (tx) => {
         const current = await tx.all('SELECT book_id FROM list_items WHERE list_id = ?', [row.id]);
         const have = new Set(current.map((c) => c.book_id));
         if (bookIds.length !== have.size || !bookIds.every((id) => have.has(id)))
-          throw new HttpError(400, 'Send every book in the list exactly once.', { bookIds: 'Does not match the list.' });
+          throw new HttpError(400, 'Send every book in the list exactly once.', {
+            bookIds: 'Does not match the list.',
+          });
         for (const [i, bookId] of bookIds.entries()) {
           await tx.run('UPDATE list_items SET position = ? WHERE list_id = ? AND book_id = ?', [i + 1, row.id, bookId]);
         }
