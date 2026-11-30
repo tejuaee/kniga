@@ -1,7 +1,11 @@
-import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
-import { GuestOnly, RequireAuth } from './auth';
+import { Link, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { GuestOnly, RequireAuth, useAuth } from './auth';
 import { LogProvider } from './log-context';
 import { Nav } from './components/Nav';
+import { Logo } from './components/Logo';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { Loading } from './components/States';
+import { NotFound } from './pages/NotFound';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
 import { Verify } from './pages/Verify';
@@ -18,16 +22,54 @@ import { ListPage } from './pages/Lists';
 import { Settings } from './pages/Settings';
 import { CriticRequest } from './pages/CriticRequest';
 
+/** Nav bar + page, for signed-in readers. A crash inside one page doesn't take down the nav. */
+function Shell({ children }) {
+  const location = useLocation();
+  return (
+    <LogProvider>
+      <Nav />
+      <main className="app-main">
+        <ErrorBoundary resetKey={location.pathname}>{children}</ErrorBoundary>
+      </main>
+    </LogProvider>
+  );
+}
+
 function AppShell() {
   return (
     <RequireAuth>
-      <LogProvider>
-        <Nav />
-        <main className="app-main">
-          <Outlet />
-        </main>
-      </LogProvider>
+      <Shell>
+        <Outlet />
+      </Shell>
     </RequireAuth>
+  );
+}
+
+/** Unknown addresses: inside the app for signed-in readers, a plain frame for everyone else. */
+function NotFoundRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading page />;
+  if (user)
+    return (
+      <Shell>
+        <NotFound />
+      </Shell>
+    );
+  return (
+    <div className="guest-shell">
+      <header className="auth__top">
+        <Logo />
+        <nav className="auth__links">
+          <Link to="/login">Log in</Link>
+          <Link to="/signup" className="btn btn--secondary btn--sm">
+            Create account
+          </Link>
+        </nav>
+      </header>
+      <main className="app-main">
+        <NotFound />
+      </main>
+    </div>
   );
 }
 
@@ -76,7 +118,7 @@ export function App() {
         <Route path="/u/:username/followers" element={<Follows kind="followers" />} />
         <Route path="/u/:username/following" element={<Follows kind="following" />} />
       </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundRoute />} />
     </Routes>
   );
 }

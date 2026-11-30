@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { api } from './api';
+import { Loading } from './components/States';
 
 const AuthContext = createContext(null);
 
@@ -53,7 +54,7 @@ export function useAuth() {
 export function RequireAuth({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="page-loading">Loading…</div>;
+  if (loading) return <Loading page />;
   if (!user) return <Navigate to={`/login?next=${encodeURIComponent(location.pathname + location.search)}`} replace />;
   return <>{children}</>;
 }
@@ -61,7 +62,7 @@ export function RequireAuth({ children }) {
 export function GuestOnly({ children }) {
   const { user, loading } = useAuth();
   const location = useLocation();
-  if (loading) return <div className="page-loading">Loading…</div>;
+  if (loading) return <Loading page />;
   if (user) {
     const next = new URLSearchParams(location.search).get('next');
     return <Navigate to={next && next.startsWith('/') && !next.startsWith('//') ? next : '/'} replace />;

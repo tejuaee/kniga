@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { PlusIcon, XIcon } from '../components/Icons';
 import { formatDate } from './Home';
+import { Loading } from '../components/States';
 
 const LINKS_MAX = 5;
 const NOTE_MIN = 20;
@@ -85,7 +86,7 @@ export function CriticRequest() {
       {loadError ? (
         <p className="hint">Couldn't load your request. Refresh to try again.</p>
       ) : !state ? (
-        <p className="hint">Loading…</p>
+        <Loading />
       ) : (
         <>
           {state.request && <RequestStatus request={state.request} />}

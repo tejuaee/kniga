@@ -8,6 +8,7 @@ import { TextField } from '../components/Fields';
 import { BookSearch } from '../components/LogModal';
 import { ChevronIcon, HeartIcon, HeartOutlineIcon, PencilIcon, PlusIcon, XIcon } from '../components/Icons';
 import { Comments } from '../components/Comments';
+import { Loading, LoadError } from '../components/States';
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 2000;
@@ -161,7 +162,7 @@ export function ProfileLists({ username, isMe }) {
         )}
       </div>
       {error && <p className="form-error">{error}</p>}
-      {!lists && !error && <p className="hint">Loading…</p>}
+      {!lists && !error && <Loading />}
       {lists && !lists.length && (
         <div className="empty">
           <p className="muted">
@@ -218,7 +219,7 @@ export function ListPage() {
         setList(r.list);
         setComments(r.comments);
       })
-      .catch((e) => setError(errorText(e, 'Could not load this list.')));
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this list.'));
   }, [id]);
 
   // Jump to the comments when arriving from a "comment" notification
@@ -251,23 +252,8 @@ export function ListPage() {
     }
   };
 
-  if (error)
-    return (
-      <div className="page">
-        <div className="empty card-section">
-          <p className="serif-title">{error}</p>
-          <Link to="/" className="section-link">
-            Back home
-          </Link>
-        </div>
-      </div>
-    );
-  if (!list)
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
+  if (error) return <LoadError error={error} what="list" />;
+  if (!list) return <Loading page />;
 
   const ids = list.books.map((b) => b.id);
   const move = (from, to) => {
@@ -472,7 +458,7 @@ export function AddToListModal({ book, onClose }) {
           Add to a list
         </h2>
         {error && <p className="form-error">{error}</p>}
-        {!lists && !error && <p className="hint">Loading…</p>}
+        {!lists && !error && <Loading />}
         {lists && !lists.length && <p className="muted">You don't have any lists yet.</p>}
         {lists && lists.length > 0 && (
           <ul className="add-to-list__lists">

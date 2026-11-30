@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { EntryCard } from './EntryCard';
+import { Loading } from './States';
 
 /** Home page: newest logs from readers you follow, 20 at a time. */
 export function ActivityFeed() {
@@ -48,7 +49,7 @@ export function ActivityFeed() {
       {error && !items ? (
         <p className="hint">Couldn't load activity. Refresh to try again.</p>
       ) : items === null ? (
-        <p className="hint">Loading…</p>
+        <Loading />
       ) : items.length === 0 ? (
         <div className="empty">
           <p className="serif-title">{following ? 'Nothing new yet' : 'Follow readers to see what they read'}</p>

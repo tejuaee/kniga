@@ -12,6 +12,7 @@ import { ChevronIcon, HeartIcon, PencilIcon, PlusIcon, RepeatIcon, ReviewIcon, X
 import { formatDate } from './Home';
 import { FollowButton } from '../components/FollowButton';
 import { ProfileLists } from './Lists';
+import { Loading, LoadError } from '../components/States';
 
 const BIO_MAX = 300;
 
@@ -32,28 +33,11 @@ export function Profile({ tab = 'profile' }) {
     setError(null);
     api(`/users/${encodeURIComponent(username)}`)
       .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this profile.'));
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this profile.'));
   }, [username, version]);
 
-  if (error) {
-    return (
-      <div className="page">
-        <div className="empty card-section">
-          <p className="serif-title">{error}</p>
-          <Link to="/" className="section-link">
-            Back home
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  if (!data || data.user.username.toLowerCase() !== username.toLowerCase()) {
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
-  }
+  if (error) return <LoadError error={error} what="profile" />;
+  if (!data || data.user.username.toLowerCase() !== username.toLowerCase()) return <Loading page />;
 
   const { user, isMe, stats } = data;
 

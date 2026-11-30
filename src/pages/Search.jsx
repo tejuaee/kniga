@@ -4,6 +4,7 @@ import { api } from '../api';
 import { Cover } from '../components/Cover';
 import { SearchIcon } from '../components/Icons';
 import { ReaderList, setFollowing } from '../components/ReaderList';
+import { EmptyState, Loading } from '../components/States';
 
 const TABS = [
   { id: 'books', label: 'Books', placeholder: 'Title, author or ISBN' },
@@ -112,10 +113,16 @@ export function Search() {
           />
         </label>
 
-        {q.trim().length < 2 ? (
-          <p className="hint">Type at least two characters.</p>
+        {q.trim().length === 0 ? (
+          <EmptyState title={tab === 'books' ? 'Look up any book' : 'Find other readers'}>
+            {tab === 'books'
+              ? "Search by title, author or ISBN. If a book isn't in Kniga yet, we'll look for it on Open Library and add it."
+              : 'Search by username, then follow readers to see their logs and reviews on your home page.'}
+          </EmptyState>
+        ) : q.trim().length < 2 ? (
+          <p className="hint">Keep typing — at least two characters.</p>
         ) : !results ? (
-          <p className="hint">Searching…</p>
+          <Loading label="Searching…" />
         ) : (
           <>
             {results.note && <p className="hint">{results.note}</p>}
@@ -129,6 +136,13 @@ export function Search() {
                     ? "Try a different spelling, an author's surname, or an ISBN."
                     : 'Check the spelling of the username.'}
                 </p>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => writeUrl(q.trim(), tab === 'books' ? 'readers' : 'books')}
+                >
+                  Search {tab === 'books' ? 'readers' : 'books'} instead
+                </button>
               </div>
             )}
 

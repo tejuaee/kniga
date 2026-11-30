@@ -8,6 +8,7 @@ import { LikeButton } from '../components/LikeButton';
 import { HeartIcon, RepeatIcon } from '../components/Icons';
 import { Comments } from '../components/Comments';
 import { formatDate } from './Home';
+import { Loading, LoadError } from '../components/States';
 
 /** `/entry/:id`: one reader's log / review, with likes and comments. */
 export function EntryPage() {
@@ -20,7 +21,7 @@ export function EntryPage() {
     setError(null);
     api(`/entries/${id}`)
       .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this review.'));
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this review.'));
   }, [id]);
 
   // Jump to the comments when arriving from a "comment" link
@@ -28,25 +29,8 @@ export function EntryPage() {
     if (data && window.location.hash === '#comments') document.getElementById('comments')?.scrollIntoView();
   }, [data]);
 
-  if (error) {
-    return (
-      <div className="page">
-        <div className="empty card-section">
-          <p className="serif-title">{error}</p>
-          <Link to="/" className="section-link">
-            Back home
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  if (!data) {
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
-  }
+  if (error) return <LoadError error={error} what="review" />;
+  if (!data) return <Loading page />;
 
   const { entry: e, comments } = data;
   const setSocial = (social) => setData({ ...data, entry: { ...e, social } });

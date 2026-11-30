@@ -7,6 +7,7 @@ import { Stars } from '../components/Stars';
 import { ClockIcon, EyeIcon, HeartIcon, PencilIcon, RepeatIcon } from '../components/Icons';
 import { formatDate } from './Home';
 import { AddToListModal } from './Lists';
+import { Loading, LoadError } from '../components/States';
 
 export function BookPage() {
   const { id } = useParams();
@@ -19,7 +20,7 @@ export function BookPage() {
   const load = () =>
     api(`/books/${id}`)
       .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this book.'));
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this book.'));
 
   useEffect(() => {
     load();
@@ -36,18 +37,8 @@ export function BookPage() {
     }
   };
 
-  if (error)
-    return (
-      <div className="page">
-        <p className="form-error">{error}</p>
-      </div>
-    );
-  if (!data)
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
+  if (error) return <LoadError error={error} what="book" />;
+  if (!data) return <Loading page />;
   const { book, stats, me } = data;
 
   return (

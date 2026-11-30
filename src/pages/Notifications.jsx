@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Avatar } from '../components/Avatar';
 import { timeAgo } from '../time';
+import { Loading } from '../components/States';
 
 /** Tells the bell in the nav bar that everything has been read. */
 export const NOTIFICATIONS_READ = 'kniga:notifications-read';
@@ -34,7 +35,7 @@ export function Notifications() {
       {error ? (
         <p className="hint">Couldn't load notifications. Refresh to try again.</p>
       ) : list === null ? (
-        <p className="hint">Loading…</p>
+        <Loading />
       ) : list.length === 0 ? (
         <div className="empty card-section">
           <p className="serif-title">Nothing yet</p>
