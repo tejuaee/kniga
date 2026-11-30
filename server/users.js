@@ -120,7 +120,7 @@ async function readerCards(db, viewerId, from, params) {
 
 /**
  * @param {Db} db
- * @param {string} username
+ * @param {string | string[]} username  a route param (Express 5 types allow an array)
  */
 async function findUser(db, username) {
   const row = await db.get(
