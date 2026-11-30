@@ -44,6 +44,16 @@ CREATE TABLE IF NOT EXISTS password_resets (
   expires_at TEXT NOT NULL
 );
 
+-- Sign-in with an outside account (Google). provider_user_id is the provider's stable id ("sub"), never the email.
+CREATE TABLE IF NOT EXISTS oauth_accounts (
+  provider         TEXT NOT NULL,
+  provider_user_id TEXT NOT NULL,
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (provider, provider_user_id),
+  UNIQUE (user_id, provider)
+);
+
 CREATE TABLE IF NOT EXISTS books (
   id              INTEGER PRIMARY KEY,
   title           TEXT NOT NULL,

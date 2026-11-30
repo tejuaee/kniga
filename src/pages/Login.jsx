@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { AuthLayout } from '../components/AuthLayout';
 import { PasswordField, TextField } from '../components/Fields';
+import { GoogleButton, GOOGLE_ERRORS } from '../components/GoogleButton';
 
 export function Login() {
   const { login, devGuestLogin } = useAuth();
@@ -11,7 +12,11 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [remember, setRemember] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(null);
+  const [params] = useSearchParams();
+  const [error, setError] = useState(() => {
+    const code = params.get('error');
+    return code ? new ApiError(0, GOOGLE_ERRORS[code] ?? GOOGLE_ERRORS.google_failed) : null;
+  });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -79,6 +84,7 @@ export function Login() {
         <button className="btn btn--primary btn--block" disabled={busy}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>
+        <GoogleButton />
         {import.meta.env.DEV && (
           <button type="button" className="btn btn--ghost btn--block" onClick={guest} disabled={busy}>
             Continue as dev guest

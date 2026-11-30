@@ -29,6 +29,7 @@ const DEFAULTS = {
   openLibrary: async () => {
     throw new Error('offline');
   },
+  google: null, // never read real Google settings from the developer's .env
 };
 
 /** @param {AppOptions} [options] */
@@ -64,9 +65,12 @@ export function useServer(options = {}) {
       return db;
     },
 
-    /** @returns {ApiClient} */
-    client() {
-      let cookie = '';
+    /**
+     * @param {string} [startCookie]  e.g. 'kniga_session=…', to continue a session made elsewhere
+     * @returns {ApiClient}
+     */
+    client(startCookie = '') {
+      let cookie = startCookie;
       return async (path, method = 'GET', body) => {
         const res = await fetch(base + path, {
           method,

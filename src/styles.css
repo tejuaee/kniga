@@ -482,6 +482,24 @@ img {
 .auth-form__switch a {
   font-weight: 600;
 }
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+  margin: -6px 0;
+}
+.auth-divider::before,
+.auth-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+.btn--google {
+  gap: 10px;
+}
 .auth-form__row {
   display: flex;
   align-items: center;

@@ -47,17 +47,17 @@ images for it from Open Library.
 
 ## Features
 
-| Area              | What you can do                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password             |
-| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                |
-| **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                     |
-| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                    |
-| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                               |
-| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                         |
-| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, and "Add to list" from any book page                  |
-| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments and follows |
-| **Reader search** | Find members by username; prefix matches rank first                                                                       |
+| Area              | What you can do                                                                                                                    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google |
+| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                         |
+| **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                              |
+| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                             |
+| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                                        |
+| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                  |
+| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, and "Add to list" from any book page                           |
+| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments and follows          |
+| **Reader search** | Find members by username; prefix matches rank first                                                                                |
 
 ---
 
@@ -94,7 +94,8 @@ In development, Vite serves the app on :5173 and proxies `/api` to Express on :3
 server/
   app.js            createApp(db, options): wires middleware and routers (no I/O, so tests can build one per DB)
   index.js          process entry: opens the DB and listens
-  auth.js           sign-up, login, sessions, email verification, rate limits
+  auth.js           sign-up, login, sessions, email verification, password reset, rate limits
+  oauth.js          Google sign-in (OAuth code flow), account linking by email
   books.js          catalog search (+ Open Library fallback), book pages, read / liked / want-to-read status
   logs.js           diary entries: validation, tags, CRUD
   lists.js          reading lists and their ordered items
@@ -149,7 +150,7 @@ one on their most recent rated entry. Book averages count one rating per reader.
 <details>
 <summary><b>Database tables</b></summary>
 
-`users`, `sessions`, `email_verifications`, `password_resets`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
+`users`, `sessions`, `email_verifications`, `password_resets`, `oauth_accounts`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
 liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes`, `dislikes`, `comments`,
 `notifications`, `lists`, `list_items`. See `server/db/schema.sqlite.sql`.
 
@@ -207,7 +208,6 @@ Copy `.env.example` to `.env`. Every variable is optional.
 - [ ] A real email provider (the mailer is a single `send()` to swap)
 - [ ] Postgres job in CI
 - [ ] Critic verification and patron covers
-- [ ] Google sign-in
 - [ ] Import from Goodreads CSV
 
 ## Contributing
