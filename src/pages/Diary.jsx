@@ -5,6 +5,7 @@ import { useLog } from '../log-context';
 import { Cover } from '../components/Cover';
 import { Stars } from '../components/Stars';
 import { HeartIcon, PencilIcon, RepeatIcon, ReviewIcon } from '../components/Icons';
+import { EmptyState, Loading } from '../components/States';
 
 /** Letterboxd-style diary: grouped by month, one row per log entry. */
 export function Diary() {
@@ -12,14 +13,16 @@ export function Diary() {
   const [year, setYear] = useState(/** @type {number | 'all'} */ ('all'));
   const [entries, setEntries] = useState(null);
   const [years, setYears] = useState([]);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    setFailed(false);
     api(`/logs${year === 'all' ? '' : `?year=${year}`}`)
       .then((r) => {
         setEntries(r.entries);
         setYears(r.years);
       })
-      .catch(() => setEntries([]));
+      .catch(() => setFailed(true));
   }, [year, version]);
 
   const months = useMemo(() => {
@@ -66,16 +69,50 @@ export function Diary() {
         </label>
       </div>
 
-      {entries === null ? (
-        <p className="hint">Loading…</p>
+      {failed ? (
+        <EmptyState
+          card
+          title="Couldn't load your diary"
+          action={
+            <button className="btn btn--secondary" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          }
+        >
+          Check your connection, then try again.
+        </EmptyState>
+      ) : entries === null ? (
+        <Loading />
+      ) : entries.length === 0 && year !== 'all' ? (
+        <EmptyState
+          card
+          title={`Nothing logged in ${year}`}
+          action={
+            <button className="btn btn--secondary" onClick={() => setYear('all')}>
+              Show all years
+            </button>
+          }
+        >
+          Pick another year, or log a book you read then.
+        </EmptyState>
       ) : entries.length === 0 ? (
-        <div className="empty card-section">
-          <p className="serif-title">Your diary is empty</p>
-          <p className="muted">Every book you log with a date shows up here, newest first.</p>
-          <button className="btn btn--secondary" onClick={() => openLog()}>
-            Log a book
-          </button>
-        </div>
+        <EmptyState
+          card
+          title="Your diary is empty"
+          action={
+            <div className="empty__actions">
+              <button className="btn btn--primary" onClick={() => openLog()}>
+                Log a book
+              </button>
+              <Link to="/search" className="btn btn--secondary">
+                Find a book
+              </Link>
+            </div>
+          }
+        >
+          Your diary is where every book you read lives, grouped by month. Log a book — with the date you finished it, a
+          rating and a review if you like — and it shows up here.
+        </EmptyState>
       ) : (
         <div className="card-section diary">
           <table className="diary__table">

@@ -1,23 +1,23 @@
 # Graph Report - kniga  (2026-11-30)
 
 ## Corpus Check
-- 96 files · ~103,530 words
+- 112 files · ~114,548 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 5, .example 1, .css 1)
 
 ## Summary
-- 1105 nodes · 2827 edges · 54 communities (49 shown, 5 thin omitted)
-- Extraction: 94% EXTRACTED · 6% INFERRED · 0% AMBIGUOUS · INFERRED: 170 edges (avg confidence: 0.85)
+- 1194 nodes · 3245 edges · 59 communities (54 shown, 5 thin omitted)
+- Extraction: 95% EXTRACTED · 5% INFERRED · 0% AMBIGUOUS · INFERRED: 173 edges (avg confidence: 0.85)
 - Token cost: 380,465 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `7f611e34`
+- Built from commit: `a1caef11`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - React Frontend App
-- Express Backend API
+- HttpError
 - Python Book Animation Scripts
 - Profile Mockup & Features
 - Vendored ReactDOM A
@@ -39,7 +39,7 @@
 - Mockup Support Helpers D
 - Mockup Support Helpers E
 - Code of Conduct
-- uk
+- unit.test.js
 - Vendored ReactDOM J
 - AsciiBook Component
 - Animated Book SVG
@@ -69,27 +69,32 @@
 - pull_request_template.md
 - .prettierrc.json
 - repository
-- prettier@^3.10.1
+- auth.js
+- app.js
+- logs.js
+- requireAuth
+- users.js
+- @types/react@^18.3.32
 
 ## God Nodes (most connected - your core abstractions)
-1. `m()` - 47 edges
-2. `api()` - 46 edges
+1. `api()` - 58 edges
+2. `m()` - 47 edges
 3. `xk()` - 41 edges
-4. `HttpError` - 31 edges
-5. `react` - 30 edges
-6. `Cover()` - 26 edges
-7. `ri()` - 25 edges
-8. `react-router-dom` - 23 edges
-9. `dh()` - 21 edges
-10. `listsRouter()` - 21 edges
+4. `HttpError` - 38 edges
+5. `react` - 36 edges
+6. `Loading()` - 30 edges
+7. `react-router-dom` - 29 edges
+8. `listsRouter()` - 26 edges
+9. `ApiError` - 26 edges
+10. `Cover()` - 26 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Where things go` --references--> `useServer()`  [INFERRED]
   CONTRIBUTING.md → server/test/harness.js
-- `Where things go` --references--> `now()`  [INFERRED]
-  CONTRIBUTING.md → server/db/index.js
 - `Where things go` --references--> `HttpError`  [INFERRED]
   CONTRIBUTING.md → server/http.js
+- `Where things go` --references--> `now()`  [INFERRED]
+  CONTRIBUTING.md → server/db/index.js
 - `Where things go` --references--> `parseId()`  [INFERRED]
   CONTRIBUTING.md → server/http.js
 - `Component.books()` --semantically_similar_to--> `58-book seeded starting catalog`  [INFERRED] [semantically similar]
@@ -103,15 +108,15 @@
 - **Profile mockup sections rendered by renderVals** — design_profile_mockup_main_dc_top4_editor, design_profile_mockup_main_dc_book_picker, design_profile_mockup_main_dc_ratings_histogram, design_profile_mockup_main_dc_top_reviews, design_profile_mockup_main_dc_tags_aside, design_profile_mockup_main_dc_theme_toggle [EXTRACTED 1.00]
 - **KNIGA implemented use cases (UC-01..UC-10)** — readme_uc01_signup_login, readme_uc02_search_books, readme_uc05_mark_as_read, readme_uc06_half_star_rating, readme_uc07_review, readme_uc08_like, readme_uc09_tags, readme_uc10_want_to_read [EXTRACTED 1.00]
 
-## Communities (54 total, 5 thin omitted)
+## Communities (59 total, 5 thin omitted)
 
 ### Community 0 - "React Frontend App"
-Cohesion: 0.07
-Nodes (97): react, react-router-dom, @testing-library/react, vitest, api(), ApiError, localToday(), App() (+89 more)
+Cohesion: 0.06
+Nodes (119): react, react-router-dom, vitest, api(), ApiError, localToday(), App(), AppShell() (+111 more)
 
-### Community 1 - "Express Backend API"
-Cohesion: 0.05
-Nodes (96): Where things go, express, createApp(), requireJson(), authRouter(), createSession(), currentUser(), DEV_GUEST (+88 more)
+### Community 1 - "HttpError"
+Cohesion: 0.17
+Nodes (33): Where things go, toBook(), count(), inList(), now(), HttpError, parseId(), assertBooksExist() (+25 more)
 
 ### Community 2 - "Python Book Animation Scripts"
 Cohesion: 0.08
@@ -122,44 +127,44 @@ Cohesion: 0.05
 Nodes (40): Main.dc.html profile mockup, Choose-a-book picker dialog, Component.books(), Component (DCLogic), Component.componentDidMount(), Component.persist(), Ratings half-star histogram, Component.renderVals() (+32 more)
 
 ### Community 4 - "Vendored ReactDOM A"
-Cohesion: 0.10
-Nodes (34): ah(), Dg(), fb(), $g(), gf(), gi(), hb(), hi() (+26 more)
+Cohesion: 0.11
+Nodes (36): ah(), ai(), bi(), ci(), Dg(), ef(), Eh(), fb() (+28 more)
 
 ### Community 5 - "Vendored ReactDOM B"
 Cohesion: 0.17
-Nodes (40): aa(), ac(), ci(), dh(), b(), c(), d(), e() (+32 more)
+Nodes (40): ac(), dh(), b(), c(), d(), e(), f(), g() (+32 more)
 
 ### Community 6 - "xk"
-Cohesion: 0.12
-Nodes (30): F(), B(), Bk(), cf(), Db(), Dc(), di(), fi() (+22 more)
+Cohesion: 0.09
+Nodes (39): F(), Bf(), Bg(), bj(), Bk(), cf(), Cg(), $d() (+31 more)
 
 ### Community 7 - "m"
-Cohesion: 0.09
-Nodes (35): af(), Cc(), cd(), de(), df(), Eg(), gj(), Gk() (+27 more)
+Cohesion: 0.08
+Nodes (45): aa(), af(), Ag(), B(), Cc(), cd(), df(), Eg() (+37 more)
 
 ### Community 8 - "package.json"
 Cohesion: 0.12
-Nodes (15): description, @testing-library/dom@^10.4.2, @types/express@^4.17.25, typescript@^7.0.2, engines, node, keywords, license (+7 more)
+Nodes (15): description, jsdom@^31.0.1, @testing-library/react@^16.3.3, @types/pg@^8.23.1, engines, node, keywords, license (+7 more)
 
 ### Community 9 - "react-dom.js"
 Cohesion: 0.04
-Nodes (70): $a(), Ab(), Ag(), bc(), Bd(), be(), Bg(), bj() (+62 more)
+Nodes (68): $a(), Ab(), bc(), Bd(), be(), Ce(), dd(), de() (+60 more)
 
 ### Community 10 - "Vendored React Core"
 Cohesion: 0.11
-Nodes (22): q(), Z(), B(), C(), D(), ld(), Qh(), E() (+14 more)
+Nodes (23): q(), Z(), B(), C(), D(), Fa(), Qh(), th() (+15 more)
 
 ### Community 11 - "Mockup Support Runtime"
 Cohesion: 0.10
 Nodes (16): ae(), cn(), Ct(), _e(), fn(), Ie(), je(), le() (+8 more)
 
 ### Community 12 - "Postgres Schema"
-Cohesion: 0.14
-Nodes (29): books, books_title, comments, comments_target, dislikes, dislikes_target, email_verifications, entry_tags (+21 more)
+Cohesion: 0.12
+Nodes (34): books, books_title, comments, comments_target, critic_requests, critic_requests_one_pending, critic_requests_user, dislikes (+26 more)
 
 ### Community 13 - "SQLite Schema"
-Cohesion: 0.15
-Nodes (27): books, books_title, comments, comments_target, dislikes, dislikes_target, email_verifications, entry_tags (+19 more)
+Cohesion: 0.13
+Nodes (32): books, books_title, comments, comments_target, critic_requests, critic_requests_one_pending, critic_requests_user, dislikes (+24 more)
 
 ### Community 14 - "ci.yml"
 Cohesion: 0.07
@@ -178,8 +183,8 @@ Cohesion: 0.06
 Nodes (31): compilerOptions, allowJs, checkJs, forceConsistentCasingInFileNames, noEmit, noFallthroughCasesInSwitch, skipLibCheck, target (+23 more)
 
 ### Community 18 - "harness.js"
-Cohesion: 0.16
-Nodes (11): outbox, srv, srv, srv, DEFAULTS, today(), useServer(), srv (+3 more)
+Cohesion: 0.10
+Nodes (20): openDb(), seed(), outbox, srv, srv, srv, srv, srv (+12 more)
 
 ### Community 19 - "Mockup Support Helpers C"
 Cohesion: 0.36
@@ -197,13 +202,13 @@ Nodes (8): B(), It(), Lt(), Ot(), Pt(), tt(), Ut(), zt()
 Cohesion: 0.11
 Nodes (15): Attribution, Code of Conduct, Enforcement, Our pledge, Our standards, Scope, Before you open a pull request, Commits and pull requests (+7 more)
 
-### Community 23 - "uk"
-Cohesion: 0.15
-Nodes (17): ai(), Bf(), bi(), eb(), ef(), Eh(), ff(), kb() (+9 more)
+### Community 23 - "unit.test.js"
+Cohesion: 0.11
+Nodes (18): pg@^8.23.1, pg, booksRouter(), getStatus(), searchOpenLibrary(), escapeLike(), connect(), createPostgresDb() (+10 more)
 
 ### Community 24 - "Vendored ReactDOM J"
-Cohesion: 0.14
-Nodes (15): bh(), ch(), Ck(), Hk(), Id(), Ie(), ii(), ji() (+7 more)
+Cohesion: 0.18
+Nodes (12): bh(), ch(), Ck(), Hk(), Ie(), oj(), Qc(), Rk() (+4 more)
 
 ### Community 25 - "AsciiBook Component"
 Cohesion: 0.39
@@ -218,8 +223,8 @@ Cohesion: 0.47
 Nodes (6): Kniga Spinning Book Logo (ASCII-art SVG), ASCII-Art Leather Book with Gold KNIGA Title, Reduced-Motion Accessibility Fallback, 48-Frame Flipbook Spin Animation, Twinkling Star Background, 'k n i g a' Wordmark with Fleurons
 
 ### Community 28 - "devDependencies"
-Cohesion: 0.12
-Nodes (17): devDependencies, concurrently@9.0.1, eslint@^9.39.5, jsdom@^31.0.1, @testing-library/react@^16.3.3, @types/node@^22.20.7, @types/pg@^8.23.1, @types/react@^18.3.32 (+9 more)
+Cohesion: 0.11
+Nodes (18): devDependencies, concurrently@9.0.1, eslint@^9.39.5, prettier@^3.10.1, @testing-library/dom@^10.4.2, @types/express@^4.17.25, @types/node@^22.20.7, @types/react-dom@^18.3.7 (+10 more)
 
 ### Community 29 - "Sample Cover: LOTR"
 Cohesion: 0.67
@@ -262,8 +267,8 @@ Cohesion: 0.14
 Nodes (13): description, label, placeholder, render, body, attributes, id, type (+5 more)
 
 ### Community 42 - "types.d.ts"
-Cohesion: 0.15
-Nodes (8): AppOptions, Db, OpenLibraryDoc, OpenLibrarySearch, PublicUser, Queries, Row, SqlParam
+Cohesion: 0.13
+Nodes (10): AppOptions, Db, GoogleOptions, GoogleProfile, OpenLibraryDoc, OpenLibrarySearch, PublicUser, Queries (+2 more)
 
 ### Community 44 - "body"
 Cohesion: 0.17
@@ -278,8 +283,8 @@ Cohesion: 0.18
 Nodes (10): dependency-type, dev-dependencies, interval, updates, directory, groups, open-pull-requests-limit, package-ecosystem (+2 more)
 
 ### Community 47 - "dependencies"
-Cohesion: 0.25
-Nodes (8): dependencies, express@4.21.1, pg@^8.23.1, react@18.3.1, react-dom@18.3.1, react-router-dom@6.26.2, pg, react-dom
+Cohesion: 0.33
+Nodes (6): dependencies, express@4.21.1, react@18.3.1, react-dom@18.3.1, react-router-dom@6.26.2, react-dom
 
 ### Community 48 - "contact_links"
 Cohesion: 0.33
@@ -301,25 +306,45 @@ Nodes (3): printWidth, singleQuote, trailingComma
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
+### Community 53 - "auth.js"
+Cohesion: 0.21
+Nodes (24): accountRouter(), confirmPassword(), authRouter(), checkEmail(), checkPassword(), checkUsername(), createSession(), DEV_GUEST (+16 more)
+
+### Community 54 - "app.js"
+Cohesion: 0.19
+Nodes (18): express, createApp(), requireJson(), loadUser(), parseCookies(), errorHandler(), h(), isExposedClientError() (+10 more)
+
+### Community 55 - "logs.js"
+Cohesion: 0.35
+Nodes (11): one(), getEntry(), hydrate(), latestToday(), listEntries(), logsRouter(), markRead(), normalizeTag() (+3 more)
+
+### Community 56 - "requireAuth"
+Cohesion: 0.31
+Nodes (9): currentUser(), requireAuth(), CRITIC_LINKS_MAX, CRITIC_NOTE_MAX, CRITIC_NOTE_MIN, criticsRouter(), isWebLink(), toRequest() (+1 more)
+
+### Community 57 - "users.js"
+Cohesion: 0.38
+Nodes (9): BIO_MAX, favorites(), findUser(), followerCount(), ratingCounts(), readerCards(), stats(), tags() (+1 more)
+
 ## Knowledge Gaps
 - **31 isolated node(s):** `CSS step-end Keyframe Frame Sequencer`, `Page-turn Transition`, `'k n i g a' Wordmark with Fleurons`, `Twinkling Star Background`, `50th Anniversary One-Volume Edition` (+26 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 260 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 273 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **5 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `express` connect `Express Backend API` to `package.json`, `dependencies`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+- **Why does `express` connect `app.js` to `HttpError`, `package.json`, `dependencies`, `auth.js`, `logs.js`, `unit.test.js`, `requireAuth`, `users.js`?**
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
 - **Are the 9 inferred relationships involving `xk()` (e.g. with `F()` and `c()`) actually correct?**
   _`xk()` has 9 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `CSS step-end Keyframe Frame Sequencer`, `Page-turn Transition`, `'k n i g a' Wordmark with Fleurons` to the rest of the system?**
   _31 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `React Frontend App` be split into smaller, more focused modules?**
-  _Cohesion score 0.06985715775205922 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.059349374915983334 - nodes in this community are weakly interconnected._
 - **Why does `react` connect `React Frontend App` to `package.json`, `AsciiBook Component`, `dependencies`?**
-  _High betweenness centrality (0.032) - this node is a cross-community bridge._
-- **Should `Express Backend API` be split into smaller, more focused modules?**
-  _Cohesion score 0.05396825396825397 - nodes in this community are weakly interconnected._
+  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Should `Python Book Animation Scripts` be split into smaller, more focused modules?**
+  _Cohesion score 0.07591836734693877 - nodes in this community are weakly interconnected._
 - **Why does `react-router-dom` connect `React Frontend App` to `package.json`, `dependencies`?**
-  _High betweenness centrality (0.026) - this node is a cross-community bridge._
+  _High betweenness centrality (0.030) - this node is a cross-community bridge._

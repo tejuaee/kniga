@@ -95,3 +95,10 @@ test('dev guest login signs into a reusable dummy account', async () => {
   const again = await client()('/auth/dev-guest', 'POST');
   assert.equal(again.body.user.id, r.body.user.id);
 });
+
+test('without Google settings, Google sign-in is switched off', async () => {
+  assert.deepEqual((await client()('/auth/providers')).body, { google: false });
+  const r = await fetch(srv.base + '/auth/google', { redirect: 'manual' });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), '/login?error=google_unavailable');
+});

@@ -6,7 +6,9 @@ import { Cover } from '../components/Cover';
 import { Modal } from '../components/Modal';
 import { TextField } from '../components/Fields';
 import { BookSearch } from '../components/LogModal';
-import { ChevronIcon, PencilIcon, PlusIcon, XIcon } from '../components/Icons';
+import { ChevronIcon, HeartIcon, HeartOutlineIcon, PencilIcon, PlusIcon, XIcon } from '../components/Icons';
+import { Comments } from '../components/Comments';
+import { Loading, LoadError } from '../components/States';
 
 const TITLE_MAX = 100;
 const DESCRIPTION_MAX = 2000;
@@ -27,6 +29,34 @@ function CoverStack({ books }) {
 }
 
 const PrivateBadge = () => <span className="badge">Private</span>;
+
+/** ♥ for a list, with the count. `onChange` gets { likes, comments, likedByMe } back from the server. */
+function ListLikeButton({ listId, social, onChange }) {
+  const [busy, setBusy] = useState(false);
+  const toggle = async () => {
+    setBusy(true);
+    try {
+      onChange(await api(`/lists/${listId}/like`, social.likedByMe ? 'DELETE' : 'PUT'));
+    } catch {
+      // leave it as it was
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <button
+      type="button"
+      className={`social-btn${social.likedByMe ? ' social-btn--on' : ''}`}
+      onClick={toggle}
+      disabled={busy}
+      aria-pressed={social.likedByMe}
+      aria-label={social.likedByMe ? 'Remove like' : 'Like this list'}
+    >
+      {social.likedByMe ? <HeartIcon size={16} /> : <HeartOutlineIcon size={16} />}
+      <span>{social.likes}</span>
+    </button>
+  );
+}
 
 // ---------- create / edit form
 /**
@@ -132,7 +162,7 @@ export function ProfileLists({ username, isMe }) {
         )}
       </div>
       {error && <p className="form-error">{error}</p>}
-      {!lists && !error && <p className="hint">Loading…</p>}
+      {!lists && !error && <Loading />}
       {lists && !lists.length && (
         <div className="empty">
           <p className="muted">
@@ -174,6 +204,7 @@ export function ListPage() {
   const { id } = useParams();
   const navigate = useNavigate();
   const [list, setList] = useState(null);
+  const [comments, setComments] = useState([]);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
   const [editing, setEditing] = useState(false);
@@ -184,9 +215,17 @@ export function ListPage() {
     setList(null);
     setError(null);
     api(`/lists/${id}`)
-      .then((r) => setList(r.list))
-      .catch((e) => setError(errorText(e, 'Could not load this list.')));
+      .then((r) => {
+        setList(r.list);
+        setComments(r.comments);
+      })
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this list.'));
   }, [id]);
+
+  // Jump to the comments when arriving from a "comment" notification
+  useEffect(() => {
+    if (list && window.location.hash === '#comments') document.getElementById('comments')?.scrollIntoView();
+  }, [list]);
 
   // The book picker suggests books from your diary before you type.
   useEffect(() => {
@@ -213,23 +252,8 @@ export function ListPage() {
     }
   };
 
-  if (error)
-    return (
-      <div className="page">
-        <div className="empty card-section">
-          <p className="serif-title">{error}</p>
-          <Link to="/" className="section-link">
-            Back home
-          </Link>
-        </div>
-      </div>
-    );
-  if (!list)
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
+  if (error) return <LoadError error={error} what="list" />;
+  if (!list) return <Loading page />;
 
   const ids = list.books.map((b) => b.id);
   const move = (from, to) => {
@@ -268,9 +292,17 @@ export function ListPage() {
           {list.title} {!list.isPublic && <PrivateBadge />}
         </h1>
         {list.description && <p className="lead list-page__description">{list.description}</p>}
-        <p className="muted small">
-          {list.books.length} {list.books.length === 1 ? 'book' : 'books'}
-        </p>
+        <div className="list-page__meta">
+          <ListLikeButton
+            listId={list.id}
+            social={list.social}
+            onChange={(social) => setList((l) => ({ ...l, social }))}
+          />
+          <span className="muted small">
+            {list.books.length} {list.books.length === 1 ? 'book' : 'books'} ·{' '}
+            {list.social.likes === 1 ? '1 like' : `${list.social.likes} likes`}
+          </span>
+        </div>
         {list.isMine && (
           <div className="list-page__actions">
             <button className="btn btn--primary btn--sm" onClick={() => setAdding(true)}>
@@ -333,6 +365,16 @@ export function ListPage() {
           <p className="muted">{list.isMine ? 'No books yet. Add one to get started.' : 'This list is empty.'}</p>
         </div>
       )}
+
+      <Comments
+        postPath={`/lists/${list.id}/comments`}
+        placeholder="Say something about this list"
+        comments={comments}
+        onChange={(next) => {
+          setComments(next);
+          setList((l) => ({ ...l, social: { ...l.social, comments: next.length } }));
+        }}
+      />
 
       {adding && (
         <Modal onClose={() => setAdding(false)} labelledBy="log-title">
@@ -416,7 +458,7 @@ export function AddToListModal({ book, onClose }) {
           Add to a list
         </h2>
         {error && <p className="form-error">{error}</p>}
-        {!lists && !error && <p className="hint">Loading…</p>}
+        {!lists && !error && <Loading />}
         {lists && !lists.length && <p className="muted">You don't have any lists yet.</p>}
         {lists && lists.length > 0 && (
           <ul className="add-to-list__lists">

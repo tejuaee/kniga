@@ -11,6 +11,7 @@ export const SESSION_COOKIE = 'kniga_session';
 const REMEMBER_DAYS = 30;
 const SHORT_SESSION_HOURS = 24;
 const VERIFY_HOURS = 48;
+const RESET_MINUTES = 60;
 
 // ---------- passwords (scrypt, salted; format: scrypt$N$r$p$salt$hash)
 const SCRYPT = { N: 16384, r: 8, p: 1, keylen: 64 };
@@ -79,6 +80,8 @@ export const toPublicUser = (u) => ({
   avatarUrl: u.avatar_url,
   role: u.role,
   emailVerified: Boolean(u.email_verified_at),
+  // false for accounts made with Google that haven't set a password yet
+  hasPassword: Boolean(u.password_hash),
   createdAt: u.created_at,
 });
 
@@ -87,7 +90,32 @@ const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** @param {unknown} v */
-const str = (v) => (typeof v === 'string' ? v : '');
+export const str = (v) => (typeof v === 'string' ? v : '');
+
+/**
+ * @param {string} username  already trimmed
+ * @returns {string | null}  what's wrong with it, or null
+ */
+export const checkUsername = (username) =>
+  USERNAME_RE.test(username) ? null : 'Use 3–20 letters, numbers or underscores.';
+
+/**
+ * @param {string} email  already trimmed and lower-cased
+ * @returns {string | null}
+ */
+export const checkEmail = (email) =>
+  EMAIL_RE.test(email) && email.length <= 254 ? null : 'Enter a valid email address.';
+
+/**
+ * @param {string} password
+ * @returns {string | null}
+ */
+export function checkPassword(password) {
+  if (password.length < 8) return 'Use at least 8 characters.';
+  if (password.length > 128) return 'Use 128 characters or fewer.';
+  if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password)) return 'Include at least one letter and one number.';
+  return null;
+}
 
 /**
  * @param {Record<string, unknown>} body
@@ -100,12 +128,12 @@ export function validateSignup(body) {
   /** @type {Record<string, string>} */
   const fields = {};
 
-  if (!USERNAME_RE.test(username)) fields.username = 'Use 3–20 letters, numbers or underscores.';
-  if (!EMAIL_RE.test(email) || email.length > 254) fields.email = 'Enter a valid email address.';
-  if (password.length < 8) fields.password = 'Use at least 8 characters.';
-  else if (password.length > 128) fields.password = 'Use 128 characters or fewer.';
-  else if (!/[a-zA-Z]/.test(password) || !/[0-9]/.test(password))
-    fields.password = 'Include at least one letter and one number.';
+  const usernameProblem = checkUsername(username);
+  if (usernameProblem) fields.username = usernameProblem;
+  const emailProblem = checkEmail(email);
+  if (emailProblem) fields.email = emailProblem;
+  const passwordProblem = checkPassword(password);
+  if (passwordProblem) fields.password = passwordProblem;
 
   if (Object.keys(fields).length) throw new HttpError(400, 'Please fix the highlighted fields.', fields);
   return { username, email, password };
@@ -135,7 +163,7 @@ export function parseCookies(header) {
  * @param {number} userId
  * @param {boolean} remember
  */
-async function createSession(db, res, userId, remember) {
+export async function createSession(db, res, userId, remember) {
   const token = newToken();
   const ms = remember ? REMEMBER_DAYS * 864e5 : SHORT_SESSION_HOURS * 36e5;
   const expires = new Date(Date.now() + ms);
@@ -197,7 +225,7 @@ export const currentUser = (res) => res.locals.user;
  * @param {Db} db
  * @param {Row | PublicUser} user  needs id, email, username
  */
-async function issueVerification(db, user) {
+export async function issueVerification(db, user) {
   const token = newToken();
   await db.run('DELETE FROM email_verifications WHERE user_id = ?', [user.id]);
   await db.run('INSERT INTO email_verifications (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [
@@ -214,6 +242,17 @@ async function issueVerification(db, user) {
   });
 }
 
+/**
+ * Ends every session the user has, except optionally the one making the request.
+ * @param {Db | import('./types.js').Queries} db
+ * @param {number} userId
+ * @param {string} [keepHash]  sha256 of the session token to keep
+ */
+export async function endSessions(db, userId, keepHash) {
+  if (keepHash) await db.run('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', [userId, keepHash]);
+  else await db.run('DELETE FROM sessions WHERE user_id = ?', [userId]);
+}
+
 // ---------- routes
 /**
  * @param {Db} db
@@ -223,6 +262,10 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
   const r = Router();
   const loginLimiter = createLimiter(10, 15 * 60 * 1000);
   const signupLimiter = createLimiter(signupLimit, 60 * 60 * 1000);
+  // Reset links: a few per address per hour (stops mail-bombing someone), and a cap per IP.
+  const forgotEmailLimiter = createLimiter(3, 60 * 60 * 1000);
+  const forgotIpLimiter = createLimiter(20, 60 * 60 * 1000);
+  const resetLimiter = createLimiter(10, 15 * 60 * 1000);
 
   // UC-01: sign up
   r.post(
@@ -342,6 +385,69 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
       const user = currentUser(res);
       if (user.emailVerified) return void res.json({ ok: true, alreadyVerified: true });
       await issueVerification(db, user);
+      res.json({ ok: true });
+    }),
+  );
+
+  // Forgot password: email a single-use reset link that works for an hour.
+  // The answer is the same whether or not the address has an account, so this can't be used to find accounts.
+  r.post(
+    '/forgot',
+    h(async (req, res) => {
+      const email = str(req.body?.email).trim().toLowerCase();
+      if (checkEmail(email))
+        throw new HttpError(400, 'Enter a valid email address.', { email: 'Enter a valid email address.' });
+      forgotIpLimiter.check(req.ip ?? 'unknown');
+      forgotEmailLimiter.check(email);
+
+      const user = await db.get('SELECT id, username, email FROM users WHERE email = ?', [email]);
+      if (user) {
+        const token = newToken();
+        await db.run('DELETE FROM password_resets WHERE user_id = ?', [user.id]);
+        await db.run('INSERT INTO password_resets (token_hash, user_id, expires_at) VALUES (?, ?, ?)', [
+          sha256(token),
+          user.id,
+          new Date(Date.now() + RESET_MINUTES * 6e4).toISOString(),
+        ]);
+        const link = `${appUrl()}/reset?token=${token}`;
+        send({
+          to: user.email,
+          subject: 'Reset your Kniga password',
+          text: `Hi ${user.username},\n\nSomeone asked to reset the password for your Kniga account. To choose a new one, open:\n${link}\n\nThis link works once and expires in ${RESET_MINUTES} minutes. If it wasn't you, ignore this email; your password stays the same.`,
+          link,
+        });
+      }
+      res.json({ ok: true });
+    }),
+  );
+
+  // Reset password with the emailed token. Every existing session is logged out.
+  r.post(
+    '/reset',
+    h(async (req, res) => {
+      resetLimiter.check(req.ip ?? 'unknown');
+      const token = str(req.body?.token);
+      const password = str(req.body?.password);
+      const problem = checkPassword(password);
+      if (problem) throw new HttpError(400, 'Please fix the highlighted fields.', { password: problem });
+
+      const row = await db.get('SELECT user_id FROM password_resets WHERE token_hash = ? AND expires_at > ?', [
+        sha256(token),
+        now(),
+      ]);
+      if (!row) throw new HttpError(400, 'This reset link is invalid or has expired. Ask for a new one.');
+
+      const hash = await hashPassword(password);
+      await db.transaction(async (tx) => {
+        // The link was opened from the inbox, so the email address is confirmed too.
+        await tx.run(
+          'UPDATE users SET password_hash = ?, email_verified_at = COALESCE(email_verified_at, ?) WHERE id = ?',
+          [hash, now(), row.user_id],
+        );
+        await tx.run('DELETE FROM password_resets WHERE user_id = ?', [row.user_id]);
+        await endSessions(tx, row.user_id);
+      });
+      res.clearCookie(SESSION_COOKIE, { path: '/' });
       res.json({ ok: true });
     }),
   );

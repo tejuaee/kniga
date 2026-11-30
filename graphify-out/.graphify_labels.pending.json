@@ -1,4 +1,5 @@
 {
+  "1": "HttpError",
   "6": "xk",
   "7": "m",
   "8": "package.json",
@@ -7,7 +8,7 @@
   "17": "compilerOptions",
   "18": "harness.js",
   "22": "Code of Conduct",
-  "23": "uk",
+  "23": "unit.test.js",
   "28": "devDependencies",
   "32": "hn",
   "37": "scripts",
@@ -23,5 +24,10 @@
   "50": "pull_request_template.md",
   "51": ".prettierrc.json",
   "52": "repository",
-  "53": "prettier@^3.10.1"
+  "53": "auth.js",
+  "54": "app.js",
+  "55": "logs.js",
+  "56": "requireAuth",
+  "57": "users.js",
+  "58": "@types/react@^18.3.32"
 }

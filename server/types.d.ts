@@ -36,6 +36,27 @@ export interface AppOptions {
   devGuest?: boolean;
   /** Injected Open Library client, so tests never touch the network. */
   openLibrary?: OpenLibrarySearch;
+  /**
+   * Google sign-in. `undefined` reads GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET from the environment;
+   * `null` turns it off. Tests pass their own `exchange` so they never call Google.
+   */
+  google?: GoogleOptions | null;
+}
+
+/** What Kniga needs from a Google account. */
+export interface GoogleProfile {
+  /** Google's stable account id. */
+  sub: string;
+  email: string;
+  emailVerified: boolean;
+  name: string;
+}
+
+export interface GoogleOptions {
+  clientId: string;
+  clientSecret: string;
+  /** Swaps an authorization code for the profile. Defaults to calling Google. */
+  exchange?: (code: string) => Promise<GoogleProfile>;
 }
 
 /** The signed-in user as the API returns it (camelCase). */
@@ -47,6 +68,7 @@ export interface PublicUser {
   avatarUrl: string | null;
   role: string;
   emailVerified: boolean;
+  hasPassword: boolean;
   createdAt: string;
 }
 

@@ -47,17 +47,18 @@ images for it from Open Library.
 
 ## Features
 
-| Area              | What you can do                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in"                                         |
-| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                |
-| **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                     |
-| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                    |
-| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                               |
-| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                         |
-| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, and "Add to list" from any book page                  |
-| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments and follows |
-| **Reader search** | Find members by username; prefix matches rank first                                                                       |
+| Area              | What you can do                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google, change username / email / password, delete the account |
+| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                                                                                 |
+| **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                                                                                      |
+| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                                                                                     |
+| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                                                                                                |
+| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                                                                          |
+| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, likes, comments, and "Add to list" from any book page                                                                  |
+| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments (on reviews and lists) and follows                                           |
+| **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status                                                                                |
+| **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
 
 ---
 
@@ -94,7 +95,10 @@ In development, Vite serves the app on :5173 and proxies `/api` to Express on :3
 server/
   app.js            createApp(db, options): wires middleware and routers (no I/O, so tests can build one per DB)
   index.js          process entry: opens the DB and listens
-  auth.js           sign-up, login, sessions, email verification, rate limits
+  auth.js           sign-up, login, sessions, email verification, password reset, rate limits
+  oauth.js          Google sign-in (OAuth code flow), account linking by email
+  account.js        settings: change password, email, username; delete account
+  critics.js        critic verification requests
   books.js          catalog search (+ Open Library fallback), book pages, read / liked / want-to-read status
   logs.js           diary entries: validation, tags, CRUD
   lists.js          reading lists and their ordered items
@@ -110,7 +114,7 @@ src/
   components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx
   api.js            fetch wrapper → ApiError with field errors
 scripts/            Python generators for the ASCII-book SVGs in docs/
-design/             original profile-page design export (reference only)
+design/             Figma links for the current screens (README) and the original profile mockup
 ```
 
 ---
@@ -138,6 +142,8 @@ a second with no network and no mocks of internals.
   cookies.
 - CSRF: every state-changing request must be `application/json`. Browsers can't send that cross-site without a
   CORS preflight, and the server never approves one.
+- Password reset links are single-use, expire after an hour, and end every session. Asking for one gives the same
+  answer whether or not the email has an account, and is rate limited per address and per IP.
 - Login and sign-up rate limits, a 100 KB body cap, LIKE-wildcard escaping, and errors that never leak internals.
 - The demo guest login is opt-in (`--dev-guest`) and refused outright when `NODE_ENV=production`. CI checks this.
 
@@ -147,9 +153,9 @@ one on their most recent rated entry. Book averages count one rating per reader.
 <details>
 <summary><b>Database tables</b></summary>
 
-`users`, `sessions`, `email_verifications`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
+`users`, `sessions`, `email_verifications`, `password_resets`, `oauth_accounts`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
 liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes`, `dislikes`, `comments`,
-`notifications`, `lists`, `list_items`. See `server/db/schema.sqlite.sql`.
+`notifications`, `lists`, `list_items`, `critic_requests`. See `server/db/schema.sqlite.sql`.
 
 </details>
 
@@ -158,7 +164,7 @@ liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes
 ## Running tests
 
 ```bash
-npm test                # API (node:test, 60+ tests) + web components (Vitest + Testing Library)
+npm test                # API (node:test, 95+ tests) + web components (Vitest + Testing Library)
 npm run test:coverage   # API coverage report; fails below 85% lines (currently ~97%)
 npm run check           # everything CI runs: lint, format, type-check, tests, build
 ```
@@ -179,13 +185,13 @@ check, type-check, tests on Node 22 and 24, a production build, and a smoke test
 
 Copy `.env.example` to `.env`. Every variable is optional.
 
-| Variable        | Default                 | Purpose                                   |
-| --------------- | ----------------------- | ----------------------------------------- |
-| `PORT`          | `3001`                  | API port (and app port in production)     |
-| `DB_CLIENT`     | `sqlite`                | `sqlite` or `postgres`                    |
-| `DATABASE_PATH` | `data/kniga.db`         | SQLite file                               |
-| `DATABASE_URL`  | (none)                  | Postgres connection string                |
-| `APP_URL`       | `http://localhost:5173` | Base URL used in confirmation-email links |
+| Variable        | Default                 | Purpose                               |
+| --------------- | ----------------------- | ------------------------------------- |
+| `PORT`          | `3001`                  | API port (and app port in production) |
+| `DB_CLIENT`     | `sqlite`                | `sqlite` or `postgres`                |
+| `DATABASE_PATH` | `data/kniga.db`         | SQLite file                           |
+| `DATABASE_URL`  | (none)                  | Postgres connection string            |
+| `APP_URL`       | `http://localhost:5173` | Base URL used in email links          |
 
 ## Commands
 
@@ -201,10 +207,10 @@ Copy `.env.example` to `.env`. Every variable is optional.
 
 ## Roadmap
 
-- [ ] Password reset and a real email provider (the mailer is a single `send()` to swap)
+- [x] Password reset
+- [ ] A real email provider (the mailer is a single `send()` to swap)
 - [ ] Postgres job in CI
-- [ ] Critic verification and patron covers
-- [ ] Google sign-in
+- [ ] Admin review of critic requests, and patron covers
 - [ ] Import from Goodreads CSV
 
 ## Contributing

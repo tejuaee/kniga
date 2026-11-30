@@ -7,6 +7,7 @@ import { Cover } from '../components/Cover';
 import { Stars } from '../components/Stars';
 import { ActivityFeed } from '../components/ActivityFeed';
 import { ChevronIcon, HeartIcon, PlusIcon, RepeatIcon, ReviewIcon } from '../components/Icons';
+import { Loading } from '../components/States';
 
 const RECENT_LIMIT = 10;
 
@@ -67,7 +68,7 @@ export function Home() {
         </div>
 
         {entries === null ? (
-          <p className="hint">Loading…</p>
+          <Loading />
         ) : entries.length === 0 ? (
           <div className="empty">
             <p className="serif-title">Nothing logged yet</p>
