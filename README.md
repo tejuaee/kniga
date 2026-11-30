@@ -49,7 +49,7 @@ images for it from Open Library.
 
 | Area              | What you can do                                                                                                           |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in"                                         |
+| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password             |
 | **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                |
 | **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                     |
 | **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                    |
@@ -138,6 +138,8 @@ a second with no network and no mocks of internals.
   cookies.
 - CSRF: every state-changing request must be `application/json`. Browsers can't send that cross-site without a
   CORS preflight, and the server never approves one.
+- Password reset links are single-use, expire after an hour, and end every session. Asking for one gives the same
+  answer whether or not the email has an account, and is rate limited per address and per IP.
 - Login and sign-up rate limits, a 100 KB body cap, LIKE-wildcard escaping, and errors that never leak internals.
 - The demo guest login is opt-in (`--dev-guest`) and refused outright when `NODE_ENV=production`. CI checks this.
 
@@ -147,7 +149,7 @@ one on their most recent rated entry. Book averages count one rating per reader.
 <details>
 <summary><b>Database tables</b></summary>
 
-`users`, `sessions`, `email_verifications`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
+`users`, `sessions`, `email_verifications`, `password_resets`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
 liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes`, `dislikes`, `comments`,
 `notifications`, `lists`, `list_items`. See `server/db/schema.sqlite.sql`.
 
@@ -179,13 +181,13 @@ check, type-check, tests on Node 22 and 24, a production build, and a smoke test
 
 Copy `.env.example` to `.env`. Every variable is optional.
 
-| Variable        | Default                 | Purpose                                   |
-| --------------- | ----------------------- | ----------------------------------------- |
-| `PORT`          | `3001`                  | API port (and app port in production)     |
-| `DB_CLIENT`     | `sqlite`                | `sqlite` or `postgres`                    |
-| `DATABASE_PATH` | `data/kniga.db`         | SQLite file                               |
-| `DATABASE_URL`  | (none)                  | Postgres connection string                |
-| `APP_URL`       | `http://localhost:5173` | Base URL used in confirmation-email links |
+| Variable        | Default                 | Purpose                               |
+| --------------- | ----------------------- | ------------------------------------- |
+| `PORT`          | `3001`                  | API port (and app port in production) |
+| `DB_CLIENT`     | `sqlite`                | `sqlite` or `postgres`                |
+| `DATABASE_PATH` | `data/kniga.db`         | SQLite file                           |
+| `DATABASE_URL`  | (none)                  | Postgres connection string            |
+| `APP_URL`       | `http://localhost:5173` | Base URL used in email links          |
 
 ## Commands
 
@@ -201,7 +203,8 @@ Copy `.env.example` to `.env`. Every variable is optional.
 
 ## Roadmap
 
-- [ ] Password reset and a real email provider (the mailer is a single `send()` to swap)
+- [x] Password reset
+- [ ] A real email provider (the mailer is a single `send()` to swap)
 - [ ] Postgres job in CI
 - [ ] Critic verification and patron covers
 - [ ] Google sign-in

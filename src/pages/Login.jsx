@@ -67,10 +67,15 @@ export function Login() {
           autoComplete="current-password"
           error={error?.fields.password}
         />
-        <label className="check">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
-          <span>Keep me logged in</span>
-        </label>
+        <div className="auth-form__row">
+          <label className="check">
+            <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+            <span>Keep me logged in</span>
+          </label>
+          <Link to="/forgot" className="small">
+            Forgot password?
+          </Link>
+        </div>
         <button className="btn btn--primary btn--block" disabled={busy}>
           {busy ? 'Logging in…' : 'Log in'}
         </button>

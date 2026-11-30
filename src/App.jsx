@@ -5,6 +5,7 @@ import { Nav } from './components/Nav';
 import { Login } from './pages/Login';
 import { Signup } from './pages/Signup';
 import { Verify } from './pages/Verify';
+import { ForgotPassword, ResetPassword } from './pages/PasswordReset';
 import { Home } from './pages/Home';
 import { Diary } from './pages/Diary';
 import { BookPage } from './pages/BookPage';
@@ -47,6 +48,15 @@ export function App() {
           </GuestOnly>
         }
       />
+      <Route
+        path="/forgot"
+        element={
+          <GuestOnly>
+            <ForgotPassword />
+          </GuestOnly>
+        }
+      />
+      <Route path="/reset" element={<ResetPassword />} />
       <Route path="/verify" element={<Verify />} />
       <Route element={<AppShell />}>
         <Route path="/" element={<Home />} />

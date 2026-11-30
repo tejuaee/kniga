@@ -59,6 +59,11 @@ export function useServer(options = {}) {
       return base;
     },
 
+    /** The test database, for setting up states the API can't reach (expired tokens…). */
+    get db() {
+      return db;
+    },
+
     /** @returns {ApiClient} */
     client() {
       let cookie = '';

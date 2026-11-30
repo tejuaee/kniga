@@ -482,6 +482,13 @@ img {
 .auth-form__switch a {
   font-weight: 600;
 }
+.auth-form__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
 
 .featured {
   border-radius: var(--r-xl);
