@@ -78,7 +78,13 @@ export function Nav() {
           </div>
         </div>
         {drawer && (
-          <nav id="nav-drawer" className="nav-drawer" aria-label="Menu">
+          // Any tap on a link closes the menu, even the page you're already on (the path doesn't change then).
+          <nav
+            id="nav-drawer"
+            className="nav-drawer"
+            aria-label="Menu"
+            onClick={(e) => e.target instanceof Element && e.target.closest('a') && setDrawer(false)}
+          >
             <NavSearch always />
             <NavLink to="/" end>
               Home
