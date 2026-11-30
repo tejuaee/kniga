@@ -114,7 +114,7 @@ src/
   components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx
   api.js            fetch wrapper → ApiError with field errors
 scripts/            Python generators for the ASCII-book SVGs in docs/
-design/             original profile-page design export (reference only)
+design/             Figma links for the current screens (README) and the original profile mockup
 ```
 
 ---
