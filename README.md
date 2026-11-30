@@ -47,17 +47,17 @@ images for it from Open Library.
 
 ## Features
 
-| Area              | What you can do                                                                                                                    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google |
-| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                         |
-| **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                              |
-| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                             |
-| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                                        |
-| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                  |
-| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, and "Add to list" from any book page                           |
-| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments and follows          |
-| **Reader search** | Find members by username; prefix matches rank first                                                                                |
+| Area              | What you can do                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google, change username / email / password, delete the account |
+| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                                                                                 |
+| **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                                                                                      |
+| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                                                                                     |
+| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                                                                                                |
+| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                                                                          |
+| **Lists**         | Public or private ordered lists (up to 500 books), with reordering, and "Add to list" from any book page                                                                                   |
+| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments and follows                                                                  |
+| **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
 
 ---
 
@@ -96,6 +96,7 @@ server/
   index.js          process entry: opens the DB and listens
   auth.js           sign-up, login, sessions, email verification, password reset, rate limits
   oauth.js          Google sign-in (OAuth code flow), account linking by email
+  account.js        settings: change password, email, username; delete account
   books.js          catalog search (+ Open Library fallback), book pages, read / liked / want-to-read status
   logs.js           diary entries: validation, tags, CRUD
   lists.js          reading lists and their ordered items

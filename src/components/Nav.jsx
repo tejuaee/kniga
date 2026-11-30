@@ -45,6 +45,9 @@ export function Nav() {
                 <NavLink to="/diary" role="menuitem" onClick={() => setMenu(false)}>
                   Diary
                 </NavLink>
+                <NavLink to="/settings" role="menuitem" onClick={() => setMenu(false)}>
+                  Settings
+                </NavLink>
                 <button
                   role="menuitem"
                   onClick={async () => {

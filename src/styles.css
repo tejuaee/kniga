@@ -2655,3 +2655,33 @@ button.top4__empty:hover {
     gap: 10px;
   }
 }
+
+/* ---------- settings */
+.settings-page {
+  max-width: 640px;
+}
+.settings-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.settings-card__description {
+  margin: 6px 0 0;
+}
+.settings-form__foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.settings-form__saved {
+  font-size: 14px;
+  color: var(--accent-ink);
+}
+.settings-card--danger {
+  border-color: #e9c9bd;
+}
+.settings-card--danger .section-title {
+  color: var(--danger);
+}

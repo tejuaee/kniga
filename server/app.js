@@ -11,6 +11,7 @@ import { usersRouter } from './users.js';
 import { socialRouter } from './social.js';
 import { listsRouter } from './lists.js';
 import { oauthRouter, googleFromEnv } from './oauth.js';
+import { accountRouter } from './account.js';
 
 /**
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
@@ -44,6 +45,7 @@ export function createApp(db, opts = {}) {
   api.use(loadUser(db));
   api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
   api.use('/auth', oauthRouter(db, opts.google === undefined ? googleFromEnv() : opts.google));
+  api.use('/account', accountRouter(db));
   api.use('/books', booksRouter(db, opts));
   api.use('/logs', logsRouter(db));
   api.use('/users', usersRouter(db));

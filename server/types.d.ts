@@ -68,6 +68,7 @@ export interface PublicUser {
   avatarUrl: string | null;
   role: string;
   emailVerified: boolean;
+  hasPassword: boolean;
   createdAt: string;
 }
 

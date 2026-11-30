@@ -80,6 +80,8 @@ export const toPublicUser = (u) => ({
   avatarUrl: u.avatar_url,
   role: u.role,
   emailVerified: Boolean(u.email_verified_at),
+  // false for accounts made with Google that haven't set a password yet
+  hasPassword: Boolean(u.password_hash),
   createdAt: u.created_at,
 });
 

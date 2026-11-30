@@ -112,3 +112,17 @@ test('Google: ?next= can only point inside the app', async () => {
     assert.equal((await googleSignIn('code-new', { next })).location, '/');
   }
 });
+
+test('Google: an account without a password can set one in settings without a current password', async () => {
+  const g = await googleSignIn('code-new');
+  assert.ok(g.api);
+  assert.equal((await g.api('/auth/me')).body.user.hasPassword, false);
+  const r = await g.api('/account/password', 'PUT', { newPassword: 'mypass123' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.hasPassword, true);
+  const login = await srv.client()('/auth/login', 'POST', {
+    identifier: 'new.reader@gmail.com',
+    password: 'mypass123',
+  });
+  assert.equal(login.status, 200);
+});
