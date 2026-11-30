@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useLog } from '../log-context';
@@ -11,6 +11,7 @@ import { BookSearch } from '../components/LogModal';
 import { ChevronIcon, HeartIcon, PencilIcon, PlusIcon, RepeatIcon, ReviewIcon, XIcon } from '../components/Icons';
 import { formatDate } from './Home';
 import { FollowButton } from '../components/FollowButton';
+import { ProfileLists } from './Lists';
 
 const BIO_MAX = 300;
 
@@ -21,7 +22,7 @@ export function MyProfile() {
 }
 
 /** Letterboxd-style profile: header + stats, Top 4, recent activity, reviews; ratings spread and tags on the side. */
-export function Profile() {
+export function Profile({ tab = 'profile' }) {
   const { username = '' } = useParams();
   const { version, openLog } = useLog();
   const [data, setData] = useState(null);
@@ -64,6 +65,18 @@ export function Profile() {
         onFollow={(r) => setData({ ...data, isFollowing: r.following, stats: { ...stats, followers: r.followers } })}
       />
 
+      <nav className="search-tabs profile-tabs" aria-label="Profile sections">
+        <NavLink end to={`/u/${user.username}`} className="search-tabs__tab">
+          Profile
+        </NavLink>
+        <NavLink to={`/u/${user.username}/lists`} className="search-tabs__tab">
+          Lists
+        </NavLink>
+      </nav>
+
+      {tab === 'lists' ? (
+        <ProfileLists username={user.username} isMe={isMe} />
+      ) : (
       <div className="profile__grid">
         <div className="profile__main">
           <TopFour key={user.id} initial={data.favorites} isMe={isMe} suggestions={data.recent.map((e) => e.book)} />
@@ -147,6 +160,7 @@ export function Profile() {
           </section>
         </aside>
       </div>
+      )}
     </div>
   );
 }

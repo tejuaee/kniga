@@ -6,6 +6,7 @@ import { Cover } from '../components/Cover';
 import { Stars } from '../components/Stars';
 import { ClockIcon, EyeIcon, HeartIcon, PencilIcon, RepeatIcon } from '../components/Icons';
 import { formatDate } from './Home';
+import { AddToListModal } from './Lists';
 
 export function BookPage() {
   const { id } = useParams();
@@ -13,6 +14,7 @@ export function BookPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [listing, setListing] = useState(false);
 
   const load = () =>
     api(`/books/${id}`)
@@ -174,10 +176,14 @@ export function BookPage() {
             <button className="action-panel__row" onClick={() => openLog({ book })}>
               {me.entries.length ? 'Log again…' : 'Log or review…'}
             </button>
+            <button className="action-panel__row" onClick={() => setListing(true)}>
+              Add to list…
+            </button>
             {notice && <p className="field-error action-panel__notice">{notice}</p>}
           </aside>
         )}
       </div>
+      {listing && <AddToListModal book={book} onClose={() => setListing(false)} />}
     </div>
   );
 }

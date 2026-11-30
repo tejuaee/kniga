@@ -128,16 +128,16 @@ export function listsRouter(db) {
         [owner.id],
       );
 
-      // First 4 covers per list, for a stacked preview.
-      const covers = new Map(rows.map((l) => [l.id, []]));
+      // First 4 books per list, for a stacked cover preview.
+      const preview = new Map(rows.map((l) => [l.id, []]));
       if (rows.length) {
         const items = await db.all(
-          `SELECT li.list_id, b.cover_url FROM list_items li JOIN books b ON b.id = li.book_id
+          `SELECT li.list_id, b.* FROM list_items li JOIN books b ON b.id = li.book_id
            WHERE li.list_id IN (${inList(rows.map((l) => l.id))}) AND li.position <= 4
            ORDER BY li.list_id, li.position`,
           rows.map((l) => l.id),
         );
-        for (const it of items) covers.get(it.list_id).push(it.cover_url);
+        for (const it of items) preview.get(it.list_id).push(toBook(it));
       }
 
       let holding = null;
@@ -154,7 +154,7 @@ export function listsRouter(db) {
         lists: rows.map((row) => ({
           ...summary(row, viewer),
           bookCount: row.book_count,
-          covers: covers.get(row.id),
+          preview: preview.get(row.id),
           ...(holding ? { hasBook: holding.has(row.id) } : {}),
         })),
       });

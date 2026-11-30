@@ -69,7 +69,14 @@ export const SearchIcon = ({ size = 16, className }) =>
 export const PencilIcon = ({ size = 16, className }) =>
   svg(size, className, <path d="M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4" {...stroke} />);
 export const ChevronIcon = ({ size = 18, className, dir = 'right' }) =>
-  svg(size, className, <path d={dir === 'right' ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} {...stroke} />);
+  svg(
+    size,
+    className,
+    <path
+      d={{ right: 'M9 6l6 6-6 6', left: 'M15 6l-6 6 6 6', up: 'M6 15l6-6 6 6', down: 'M6 9l6 6 6-6' }[dir]}
+      {...stroke}
+    />,
+  );
 export const BellIcon = ({ size = 20, className }) =>
   svg(
     size,
