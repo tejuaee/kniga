@@ -126,3 +126,25 @@ test('Google: an account without a password can set one in settings without a cu
   });
   assert.equal(login.status, 200);
 });
+
+test('Google: cancelling on Google’s page comes back with a clear error', async () => {
+  const start = await fetch(`${srv.base}/auth/google`, { redirect: 'manual' });
+  const state = new URL(start.headers.get('location') ?? '').searchParams.get('state');
+  const cookie = (start.headers.getSetCookie()[0] ?? '').split(';')[0] ?? '';
+  const back = await fetch(`${srv.base}/auth/google/callback?error=access_denied&state=${state}`, {
+    redirect: 'manual',
+    headers: { cookie },
+  });
+  assert.equal(back.headers.get('location'), '/login?error=google_cancelled');
+  const noCookie = await fetch(`${srv.base}/auth/google/callback?code=code-new&state=${state}`, { redirect: 'manual' });
+  assert.equal(noCookie.headers.get('location'), '/login?error=google_state', 'state must come with its cookie');
+});
+
+test('Google: a Google-only account can be deleted with just the username', async () => {
+  const g = await googleSignIn('code-taken-name');
+  assert.ok(g.api);
+  const me = (await g.api('/auth/me')).body.user;
+  if (me.hasPassword) return; // an earlier test may have set one
+  assert.equal((await g.api('/account', 'DELETE', { confirm: me.username })).status, 200);
+  assert.equal((await g.api('/auth/me')).body.user, null);
+});

@@ -164,7 +164,7 @@ liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes
 ## Running tests
 
 ```bash
-npm test                # API (node:test, 60+ tests) + web components (Vitest + Testing Library)
+npm test                # API (node:test, 95+ tests) + web components (Vitest + Testing Library)
 npm run test:coverage   # API coverage report; fails below 85% lines (currently ~97%)
 npm run check           # everything CI runs: lint, format, type-check, tests, build
 ```

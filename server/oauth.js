@@ -41,7 +41,7 @@ const redirectUri = () => `${appUrl()}/api/auth/google/callback`;
  * @param {string} code
  * @returns {Promise<GoogleProfile>}
  */
-async function exchangeWithGoogle(google, code) {
+export async function exchangeWithGoogle(google, code) {
   const tokenRes = await fetch(TOKEN_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
