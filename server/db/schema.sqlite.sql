@@ -148,3 +148,25 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id);
+
+-- Lists: a reader's named, ordered collection of books. is_public = 0 hides it from everyone but the owner.
+CREATE TABLE IF NOT EXISTS lists (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  is_public   INTEGER NOT NULL DEFAULT 1,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS lists_user ON lists(user_id);
+
+-- One row per book in a list. position = 1, 2, 3 … (the list's order).
+CREATE TABLE IF NOT EXISTS list_items (
+  list_id  INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+  book_id  INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (list_id, book_id)
+);
+CREATE INDEX IF NOT EXISTS list_items_order ON list_items(list_id, position);

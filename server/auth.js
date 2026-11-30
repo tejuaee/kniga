@@ -160,10 +160,10 @@ async function issueVerification(db, user) {
 }
 
 // ---------- routes
-export function authRouter(db) {
+export function authRouter(db, { signupLimit = 20 } = {}) {
   const r = Router();
   const loginLimiter = createLimiter(10, 15 * 60 * 1000);
-  const signupLimiter = createLimiter(20, 60 * 60 * 1000);
+  const signupLimiter = createLimiter(signupLimit, 60 * 60 * 1000);
 
   // UC-01: sign up
   r.post(

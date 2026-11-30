@@ -7,6 +7,7 @@ import { booksRouter } from './books.js';
 import { logsRouter } from './logs.js';
 import { usersRouter } from './users.js';
 import { socialRouter } from './social.js';
+import { listsRouter } from './lists.js';
 
 /**
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
@@ -29,10 +30,11 @@ export function createApp(db, opts = {}) {
   api.use(requireJson);
   api.use(express.json({ limit: '100kb' }));
   api.use(loadUser(db));
-  api.use('/auth', authRouter(db));
+  api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit }));
   api.use('/books', booksRouter(db, opts));
   api.use('/logs', logsRouter(db));
   api.use('/users', usersRouter(db));
+  api.use('/lists', listsRouter(db));
   api.use(socialRouter(db)); // /feed, /entries, /comments, /notifications
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
