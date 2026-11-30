@@ -24,7 +24,9 @@ const GLYPHS = {
 };
 const TITLE = 'KNIGA';
 const TITLE_COLS = TITLE.length * 6 - 1;
-const T_X0 = -0.47, T_X1 = 0.49, T_Y0 = 0.22;
+const T_X0 = -0.47,
+  T_X1 = 0.49,
+  T_Y0 = 0.22;
 const T_PX = (T_X1 - T_X0) / TITLE_COLS;
 const T_Y1 = T_Y0 + 7 * T_PX;
 
@@ -49,9 +51,12 @@ function coverDetail(x, y) {
 }
 
 function rotation(yaw, pitch, roll) {
-  const cy = Math.cos(yaw), sy = Math.sin(yaw);
-  const cp = Math.cos(pitch), sp = Math.sin(pitch);
-  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const cy = Math.cos(yaw),
+    sy = Math.sin(yaw);
+  const cp = Math.cos(pitch),
+    sp = Math.sin(pitch);
+  const cr = Math.cos(roll),
+    sr = Math.sin(roll);
   // R = Rx(pitch) * Ry(yaw) * Rz(roll), row-major
   const ry = [cy, 0, sy, 0, 1, 0, -sy, 0, cy];
   const rz = [cr, -sr, 0, sr, cr, 0, 0, 0, 1];
@@ -61,8 +66,7 @@ function rotation(yaw, pitch, roll) {
 function mul(a, b) {
   const o = new Array(9);
   for (let r = 0; r < 3; r++)
-    for (let c = 0; c < 3; c++)
-      o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
+    for (let c = 0; c < 3; c++) o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c];
   return o;
 }
 
@@ -73,8 +77,16 @@ export function AsciiBook({ className = '' }) {
     const canvas = ref.current;
     const ctx = canvas.getContext('2d');
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let W = 0, H = 0, cw = 8, chh = 15, cols = 0, rows = 0, fs = 13;
-    let raf = 0, last = 0, t = -1.6; // open on a three-quarter view of the cover
+    let W = 0,
+      H = 0,
+      cw = 8,
+      chh = 15,
+      cols = 0,
+      rows = 0,
+      fs = 13;
+    let raf = 0,
+      last = 0,
+      t = -1.6; // open on a three-quarter view of the cover
     const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
     // Warm palette: leather-brown boards, honey page edges, rust title.
     const colors = { board: '#a8653f', page: '#d4a35f', ink: '#8c3f22' };
@@ -111,10 +123,14 @@ export function AsciiBook({ className = '' }) {
       const cx = W * (W < 960 ? 0.5 : 0.74);
       const cy = H * 0.5;
       // Local-space camera origin: o_l = R^T * (0,0,D)
-      const ox = R[6] * D, oy = R[7] * D, oz = R[8] * D;
+      const ox = R[6] * D,
+        oy = R[7] * D,
+        oz = R[8] * D;
       const L = [-0.45, 0.55, 0.7];
       const ll = Math.hypot(...L);
-      L[0] /= ll; L[1] /= ll; L[2] /= ll;
+      L[0] /= ll;
+      L[1] /= ll;
+      L[2] /= ll;
 
       const buckets = [[], [], []];
       for (let j = 0; j < rows; j++) {
@@ -122,37 +138,70 @@ export function AsciiBook({ className = '' }) {
         for (let i = 0; i < cols; i++) {
           const px = (i + 0.5) * cw - cx;
           // world dir (px, py, -f) -> local via R^T
-          const wx = px, wy = py, wz = -f;
+          const wx = px,
+            wy = py,
+            wz = -f;
           const dx = R[0] * wx + R[3] * wy + R[6] * wz;
           const dy = R[1] * wx + R[4] * wy + R[7] * wz;
           const dz = R[2] * wx + R[5] * wy + R[8] * wz;
-          let best = Infinity, hb = null, axis = 0, sign = 0;
+          let best = Infinity,
+            hb = null,
+            axis = 0,
+            sign = 0;
           for (let b = 0; b < BOXES.length; b++) {
             const box = BOXES[b];
-            let tmin = -Infinity, tmax = Infinity, ax = 0, sg = 0;
-            const o = [ox, oy, oz], d = [dx, dy, dz];
+            let tmin = -Infinity,
+              tmax = Infinity,
+              ax = 0,
+              sg = 0;
+            const o = [ox, oy, oz],
+              d = [dx, dy, dz];
             let miss = false;
             for (let k = 0; k < 3; k++) {
               if (Math.abs(d[k]) < 1e-9) {
-                if (o[k] < box.min[k] || o[k] > box.max[k]) { miss = true; break; }
+                if (o[k] < box.min[k] || o[k] > box.max[k]) {
+                  miss = true;
+                  break;
+                }
                 continue;
               }
               let t1 = (box.min[k] - o[k]) / d[k];
               let t2 = (box.max[k] - o[k]) / d[k];
               let s = -1;
-              if (t1 > t2) { const tt = t1; t1 = t2; t2 = tt; s = 1; }
-              if (t1 > tmin) { tmin = t1; ax = k; sg = s; }
+              if (t1 > t2) {
+                const tt = t1;
+                t1 = t2;
+                t2 = tt;
+                s = 1;
+              }
+              if (t1 > tmin) {
+                tmin = t1;
+                ax = k;
+                sg = s;
+              }
               if (t2 < tmax) tmax = t2;
-              if (tmin > tmax) { miss = true; break; }
+              if (tmin > tmax) {
+                miss = true;
+                break;
+              }
             }
-            if (!miss && tmin > 0 && tmin < best) { best = tmin; hb = box; axis = ax; sign = sg; }
+            if (!miss && tmin > 0 && tmin < best) {
+              best = tmin;
+              hb = box;
+              axis = ax;
+              sign = sg;
+            }
           }
           if (!hb) continue;
 
           // normal in world = R * n_local (column `axis` of R, scaled by sign)
-          const nx = R[axis] * sign, ny = R[3 + axis] * sign, nz = R[6 + axis] * sign;
+          const nx = R[axis] * sign,
+            ny = R[3 + axis] * sign,
+            nz = R[6 + axis] * sign;
           const diff = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]);
-          const hx = ox + dx * best, hy = oy + dy * best, hz = oz + dz * best;
+          const hx = ox + dx * best,
+            hy = oy + dy * best,
+            hz = oz + dz * best;
           let b = 0.1 + 0.62 * diff ** 1.4;
           let bucket = hb.kind;
           if (hb.kind === 0) {
@@ -166,8 +215,10 @@ export function AsciiBook({ className = '' }) {
             b *= s - Math.floor(s) < 0.5 ? 0.6 : 1;
           } else if (hb.front && axis === 2 && sign > 0) {
             const d = coverDetail(hx, hy);
-            if (d === 2) { b = 1; bucket = 2; }
-            else if (d === 1) b = Math.min(0.95, b + 0.3);
+            if (d === 2) {
+              b = 1;
+              bucket = 2;
+            } else if (d === 1) b = Math.min(0.95, b + 0.3);
             else b *= 0.8;
           } else if (hb.spine && axis === 0 && sign < 0) {
             const ay = Math.abs(hy);

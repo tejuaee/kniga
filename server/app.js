@@ -1,3 +1,5 @@
+/** @import { Request, Response, NextFunction } from 'express' */
+/** @import { Db, AppOptions } from './types.js' */
 import express from 'express';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
@@ -13,6 +15,10 @@ import { listsRouter } from './lists.js';
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
  * Browsers can't send a cross-site `application/json` request without a CORS preflight,
  * which this server never approves.
+ *
+ * @param {Request} req
+ * @param {Response} _res
+ * @param {NextFunction} next
  */
 function requireJson(req, _res, next) {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method) && !req.is('application/json')) {
@@ -21,6 +27,11 @@ function requireJson(req, _res, next) {
   next();
 }
 
+/**
+ * Builds the Express app. No I/O happens here, so tests can create one per database.
+ * @param {Db} db
+ * @param {AppOptions} [opts]
+ */
 export function createApp(db, opts = {}) {
   const app = express();
   app.disable('x-powered-by');
@@ -30,7 +41,7 @@ export function createApp(db, opts = {}) {
   api.use(requireJson);
   api.use(express.json({ limit: '100kb' }));
   api.use(loadUser(db));
-  api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit }));
+  api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
   api.use('/books', booksRouter(db, opts));
   api.use('/logs', logsRouter(db));
   api.use('/users', usersRouter(db));

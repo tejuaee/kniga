@@ -9,7 +9,7 @@ import { HeartIcon, PencilIcon, RepeatIcon, ReviewIcon } from '../components/Ico
 /** Letterboxd-style diary: grouped by month, one row per log entry. */
 export function Diary() {
   const { openLog, version } = useLog();
-  const [year, setYear] = useState('all');
+  const [year, setYear] = useState(/** @type {number | 'all'} */ ('all'));
   const [entries, setEntries] = useState(null);
   const [years, setYears] = useState([]);
 

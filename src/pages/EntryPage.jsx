@@ -154,9 +154,7 @@ function Comments({ entryId, comments, onChange }) {
   return (
     <section className="card-section" id="comments">
       <div className="section-head">
-        <h2 className="section-title">
-          {comments.length === 1 ? '1 comment' : `${comments.length} comments`}
-        </h2>
+        <h2 className="section-title">{comments.length === 1 ? '1 comment' : `${comments.length} comments`}</h2>
       </div>
 
       {comments.length > 0 && (

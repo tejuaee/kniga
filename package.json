@@ -2,18 +2,26 @@
   "name": "kniga",
   "version": "0.1.0",
   "private": true,
-  "description": "KNIGA — a social network for books. Log what you read, rate it, review it.",
+  "description": "A social reading diary: log books, rate them in half stars, write reviews, follow readers, and build lists.",
   "type": "module",
   "engines": {
     "node": ">=22.13"
   },
   "scripts": {
     "dev": "concurrently -n api,web -c blue,green \"npm:dev:api\" \"npm:dev:web\"",
-    "dev:api": "node --env-file-if-exists=.env --watch server/index.js",
+    "dev:api": "node --env-file-if-exists=.env --watch server/index.js --dev-guest",
     "dev:web": "vite",
     "build": "vite build",
     "start": "node --env-file-if-exists=.env server/index.js --production",
-    "test": "node --test \"server/**/*.test.js\"",
+    "test": "npm run test:api && npm run test:web",
+    "test:api": "node --test \"server/**/*.test.js\"",
+    "test:web": "vitest run",
+    "test:coverage": "node --test --experimental-test-coverage --test-coverage-include=\"server/**\" --test-coverage-exclude=\"server/test/**\" --test-coverage-lines=85 \"server/**/*.test.js\"",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "tsc -p tsconfig.server.json && tsc -p tsconfig.test.json && tsc -p tsconfig.json",
+    "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
     "covers": "node --env-file-if-exists=.env server/fetch-covers.js"
   },
   "dependencies": {
@@ -24,8 +32,40 @@
     "react-router-dom": "6.26.2"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/express": "^4.17.25",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^18.3.32",
+    "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "4.3.2",
     "concurrently": "9.0.1",
-    "vite": "5.4.8"
-  }
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.9",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.14.0",
+    "jsdom": "^31.0.1",
+    "prettier": "^3.10.1",
+    "typescript": "^7.0.2",
+    "vite": "5.4.8",
+    "vitest": "^2.1.9"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/tejuaee/kniga.git"
+  },
+  "keywords": [
+    "books",
+    "reading-tracker",
+    "social-network",
+    "react",
+    "express",
+    "sqlite",
+    "postgres",
+    "open-library"
+  ]
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
+import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { useLog } from '../log-context';
@@ -11,6 +11,7 @@ import { BookSearch } from '../components/LogModal';
 import { ChevronIcon, HeartIcon, PencilIcon, PlusIcon, RepeatIcon, ReviewIcon, XIcon } from '../components/Icons';
 import { formatDate } from './Home';
 import { FollowButton } from '../components/FollowButton';
+import { ProfileLists } from './Lists';
 
 const BIO_MAX = 300;
 
@@ -21,7 +22,7 @@ export function MyProfile() {
 }
 
 /** Letterboxd-style profile: header + stats, Top 4, recent activity, reviews; ratings spread and tags on the side. */
-export function Profile() {
+export function Profile({ tab = 'profile' }) {
   const { username = '' } = useParams();
   const { version, openLog } = useLog();
   const [data, setData] = useState(null);
@@ -64,89 +65,102 @@ export function Profile() {
         onFollow={(r) => setData({ ...data, isFollowing: r.following, stats: { ...stats, followers: r.followers } })}
       />
 
-      <div className="profile__grid">
-        <div className="profile__main">
-          <TopFour key={user.id} initial={data.favorites} isMe={isMe} suggestions={data.recent.map((e) => e.book)} />
+      <nav className="search-tabs profile-tabs" aria-label="Profile sections">
+        <NavLink end to={`/u/${user.username}`} className="search-tabs__tab">
+          Profile
+        </NavLink>
+        <NavLink to={`/u/${user.username}/lists`} className="search-tabs__tab">
+          Lists
+        </NavLink>
+      </nav>
 
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Recent activity</h2>
-              {isMe && (
-                <Link to="/diary" className="section-link">
-                  Diary
-                </Link>
-              )}
-            </div>
-            {data.recent.length ? (
-              <div className="poster-row">
-                {data.recent.map((e) => (
-                  <ActivityPoster key={e.id} entry={e} />
-                ))}
-              </div>
-            ) : (
-              <Empty
-                isMe={isMe}
-                me="Books you log show up here."
-                other={`${user.username} hasn't logged anything yet.`}
-              >
+      {tab === 'lists' ? (
+        <ProfileLists username={user.username} isMe={isMe} />
+      ) : (
+        <div className="profile__grid">
+          <div className="profile__main">
+            <TopFour key={user.id} initial={data.favorites} isMe={isMe} suggestions={data.recent.map((e) => e.book)} />
+
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Recent activity</h2>
                 {isMe && (
-                  <button className="btn btn--secondary btn--sm" onClick={() => openLog()}>
-                    Log a book
-                  </button>
+                  <Link to="/diary" className="section-link">
+                    Diary
+                  </Link>
                 )}
-              </Empty>
-            )}
-          </section>
-
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Recent reviews</h2>
-              <span className="muted small">
-                {stats.reviews} {stats.reviews === 1 ? 'review' : 'reviews'}
-              </span>
-            </div>
-            {data.reviews.length ? (
-              <ul className="review-list">
-                {data.reviews.map((e) => (
-                  <ReviewItem key={e.id} entry={e} by={user.username} />
-                ))}
-              </ul>
-            ) : (
-              <Empty isMe={isMe} me="Write a review when you log a book and it lands here." other="No reviews yet." />
-            )}
-          </section>
-        </div>
-
-        <aside className="profile__side">
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Ratings</h2>
-            </div>
-            <RatingsChart counts={data.ratings} />
-          </section>
-
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Tags</h2>
-            </div>
-            {data.tags.length ? (
-              <div className="tag-cloud">
-                {data.tags.map((t, i) => (
-                  <span
-                    key={t.name}
-                    className={`tag tag--tone${i % 3}`}
-                    title={`Used ${t.count} ${t.count === 1 ? 'time' : 'times'}`}
-                  >
-                    {t.name} <span className="tag__count">{t.count}</span>
-                  </span>
-                ))}
               </div>
-            ) : (
-              <p className="muted small">No tags yet.</p>
-            )}
-          </section>
-        </aside>
-      </div>
+              {data.recent.length ? (
+                <div className="poster-row">
+                  {data.recent.map((e) => (
+                    <ActivityPoster key={e.id} entry={e} />
+                  ))}
+                </div>
+              ) : (
+                <Empty
+                  isMe={isMe}
+                  me="Books you log show up here."
+                  other={`${user.username} hasn't logged anything yet.`}
+                >
+                  {isMe && (
+                    <button className="btn btn--secondary btn--sm" onClick={() => openLog()}>
+                      Log a book
+                    </button>
+                  )}
+                </Empty>
+              )}
+            </section>
+
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Recent reviews</h2>
+                <span className="muted small">
+                  {stats.reviews} {stats.reviews === 1 ? 'review' : 'reviews'}
+                </span>
+              </div>
+              {data.reviews.length ? (
+                <ul className="review-list">
+                  {data.reviews.map((e) => (
+                    <ReviewItem key={e.id} entry={e} by={user.username} />
+                  ))}
+                </ul>
+              ) : (
+                <Empty isMe={isMe} me="Write a review when you log a book and it lands here." other="No reviews yet." />
+              )}
+            </section>
+          </div>
+
+          <aside className="profile__side">
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Ratings</h2>
+              </div>
+              <RatingsChart counts={data.ratings} />
+            </section>
+
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Tags</h2>
+              </div>
+              {data.tags.length ? (
+                <div className="tag-cloud">
+                  {data.tags.map((t, i) => (
+                    <span
+                      key={t.name}
+                      className={`tag tag--tone${i % 3}`}
+                      title={`Used ${t.count} ${t.count === 1 ? 'time' : 'times'}`}
+                    >
+                      {t.name} <span className="tag__count">{t.count}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted small">No tags yet.</p>
+              )}
+            </section>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
@@ -180,7 +194,11 @@ function ProfileHeader({ data, onBio, onFollow }) {
     { n: stats.thisYear, label: 'This year' },
     { n: stats.reviews, label: stats.reviews === 1 ? 'Review' : 'Reviews' },
     { n: stats.wantToRead, label: 'Want to read' },
-    { n: stats.followers, label: stats.followers === 1 ? 'Follower' : 'Followers', to: `/u/${user.username}/followers` },
+    {
+      n: stats.followers,
+      label: stats.followers === 1 ? 'Follower' : 'Followers',
+      to: `/u/${user.username}/followers`,
+    },
     { n: stats.following, label: 'Following', to: `/u/${user.username}/following` },
   ];
 
@@ -502,6 +520,9 @@ function ReviewItem({ entry: e, by }) {
   );
 }
 
+/**
+ * @param {{ isMe: boolean, me: string, other: string, children?: import('react').ReactNode }} props
+ */
 function Empty({ isMe, me, other, children }) {
   return (
     <div className="profile-empty">

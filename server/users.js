@@ -1,5 +1,6 @@
+/** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
-import { now, escapeLike } from './db/index.js';
+import { now, escapeLike, count } from './db/index.js';
 import { HttpError, h } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { toBook } from './books.js';
@@ -10,6 +11,10 @@ export const BIO_MAX = 300;
 const TOP = 4;
 const LIST_LIMIT = 100;
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function favorites(db, userId) {
   const rows = await db.all(
     `SELECT f.position, b.* FROM favorite_books f JOIN books b ON b.id = f.book_id
@@ -24,6 +29,8 @@ async function favorites(db, userId) {
 /**
  * Ratings histogram: one bar per half-star step (½ … 5). Each book counts once, using the
  * reader's active rating — the one on their most recent rated entry (same rule as book averages).
+ * @param {Db} db
+ * @param {number} userId
  */
 async function ratingCounts(db, userId) {
   const rows = await db.all(
@@ -40,8 +47,13 @@ async function ratingCounts(db, userId) {
   return counts;
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function stats(db, userId) {
-  const n = async (sql, ...params) => (await db.get(sql, params)).n;
+  /** @type {(sql: string, ...params: SqlParam[]) => Promise<number>} */
+  const n = (sql, ...params) => count(db, sql, params);
   const year = String(new Date().getUTCFullYear());
   return {
     books: await n('SELECT COUNT(*) AS n FROM user_books WHERE user_id = ? AND is_read = 1', userId),
@@ -59,10 +71,18 @@ async function stats(db, userId) {
   };
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function followerCount(db, userId) {
-  return (await db.get('SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?', [userId])).n;
+  return count(db, 'SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?', [userId]);
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function tags(db, userId) {
   return db.all(
     `SELECT t.name, COUNT(*) AS count FROM entry_tags et
@@ -75,6 +95,10 @@ async function tags(db, userId) {
 /**
  * A list of readers as small cards: { username, bio, avatarUrl, role, books, isFollowing }.
  * `isFollowing` is whether the viewer follows them. `from` is the FROM/WHERE/ORDER part of the query.
+ * @param {Db} db
+ * @param {number | undefined} viewerId
+ * @param {string} from
+ * @param {SqlParam[]} params
  */
 async function readerCards(db, viewerId, from, params) {
   const rows = await db.all(
@@ -94,6 +118,10 @@ async function readerCards(db, viewerId, from, params) {
   }));
 }
 
+/**
+ * @param {Db} db
+ * @param {string} username
+ */
 async function findUser(db, username) {
   const row = await db.get(
     'SELECT id, username, bio, avatar_url, role, created_at FROM users WHERE lower(username) = lower(?)',
@@ -103,6 +131,9 @@ async function findUser(db, username) {
   return row;
 }
 
+/**
+ * @param {Db} db
+ */
 export function usersRouter(db) {
   const r = Router();
   r.use(requireAuth);
@@ -140,7 +171,11 @@ export function usersRouter(db) {
         await tx.run('DELETE FROM favorite_books WHERE user_id = ?', [user.id]);
         for (const [i, id] of ids.entries()) {
           if (id !== null)
-            await tx.run('INSERT INTO favorite_books (user_id, position, book_id) VALUES (?, ?, ?)', [user.id, i + 1, id]);
+            await tx.run('INSERT INTO favorite_books (user_id, position, book_id) VALUES (?, ?, ?)', [
+              user.id,
+              i + 1,
+              id,
+            ]);
         }
       });
       res.json({ favorites: await favorites(db, user.id) });

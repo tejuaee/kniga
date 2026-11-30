@@ -1,6 +1,7 @@
+/** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
-import { now } from './db/index.js';
-import { HttpError, h } from './http.js';
+import { now, one, count, inList } from './db/index.js';
+import { HttpError, h, parseId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { SELECT_ENTRY, hydrate } from './logs.js';
 
@@ -12,7 +13,21 @@ const FEED_PAGE = 20;
 const NOTIFICATION_PAGE = 50;
 
 // ---------- notifications
-/** Tell `to` that `actor` did something. Nobody gets notified about their own actions. */
+/**
+ * @typedef {object} Notice
+ * @property {number} to        user being notified
+ * @property {number} actor     user who did it
+ * @property {'like' | 'comment' | 'follow'} type
+ * @property {'entry' | null} [targetType]
+ * @property {number | null} [targetId]
+ * @property {number | null} [commentId]
+ */
+
+/**
+ * Tell `to` that `actor` did something. Nobody gets notified about their own actions.
+ * @param {Queries} db
+ * @param {Notice} notice
+ */
 export async function notify(db, { to, actor, type, targetType = null, targetId = null, commentId = null }) {
   if (to === actor) return;
   await db.run(
@@ -22,7 +37,11 @@ export async function notify(db, { to, actor, type, targetType = null, targetId 
   );
 }
 
-/** Take a notification back (unlike, unfollow), so it doesn't linger. */
+/**
+ * Take a notification back (unlike, unfollow), so it doesn't linger.
+ * @param {Queries} db
+ * @param {Omit<Notice, 'commentId'>} notice
+ */
 export async function unnotify(db, { to, actor, type, targetType = null, targetId = null }) {
   await db.run(
     `DELETE FROM notifications WHERE user_id = ? AND actor_id = ? AND type = ?
@@ -32,40 +51,50 @@ export async function unnotify(db, { to, actor, type, targetType = null, targetI
 }
 
 // ---------- helpers
-const inList = (ids) => ids.map(() => '?').join(',');
-
-/** Like / dislike / comment counts for some entries, and whether the viewer liked or disliked each one. */
+/**
+ * Like / dislike / comment counts for some entries, and whether the viewer liked or disliked each one.
+ * @param {Db} db
+ * @param {number} viewerId
+ * @param {number[]} entryIds
+ */
 async function socialFor(db, viewerId, entryIds) {
   const out = new Map(
     entryIds.map((id) => [id, { likes: 0, dislikes: 0, comments: 0, likedByMe: false, dislikedByMe: false }]),
   );
   if (!entryIds.length) return out;
-  for (const [table, key] of [
-    ['likes', 'likes'],
-    ['dislikes', 'dislikes'],
-    ['comments', 'comments'],
-  ]) {
+  for (const table of /** @type {const} */ (['likes', 'dislikes', 'comments'])) {
     const rows = await db.all(
       `SELECT target_id, COUNT(*) AS n FROM ${table} WHERE target_type = 'entry' AND target_id IN (${inList(entryIds)})
        GROUP BY target_id`,
       entryIds,
     );
-    for (const r of rows) out.get(r.target_id)[key] = r.n;
+    for (const r of rows) {
+      const s = out.get(r.target_id);
+      if (s) s[table] = Number(r.n);
+    }
   }
-  for (const [table, key] of [
+  for (const [table, key] of /** @type {const} */ ([
     ['likes', 'likedByMe'],
     ['dislikes', 'dislikedByMe'],
-  ]) {
+  ])) {
     const mine = await db.all(
       `SELECT target_id FROM ${table} WHERE user_id = ? AND target_type = 'entry' AND target_id IN (${inList(entryIds)})`,
       [viewerId, ...entryIds],
     );
-    for (const r of mine) out.get(r.target_id)[key] = true;
+    for (const r of mine) {
+      const s = out.get(r.target_id);
+      if (s) s[key] = true;
+    }
   }
   return out;
 }
 
-/** Entries (any reader's) with who wrote them and their likes/comments. */
+/**
+ * Entries (any reader's) with who wrote them and their likes/comments.
+ * @param {Db} db
+ * @param {number} viewerId
+ * @param {Row[]} rows
+ */
 async function entriesWithSocial(db, viewerId, rows) {
   const entries = await hydrate(db, rows);
   const social = await socialFor(
@@ -80,17 +109,26 @@ async function entriesWithSocial(db, viewerId, rows) {
   }));
 }
 
-const SELECT_ENTRY_WITH_USER = SELECT_ENTRY.replace(
-  'SELECT e.*,',
-  'SELECT e.*, u.username, u.avatar_url,',
-).replace('JOIN books b ON b.id = e.book_id', 'JOIN books b ON b.id = e.book_id JOIN users u ON u.id = e.user_id');
+const SELECT_ENTRY_WITH_USER = SELECT_ENTRY.replace('SELECT e.*,', 'SELECT e.*, u.username, u.avatar_url,').replace(
+  'JOIN books b ON b.id = e.book_id',
+  'JOIN books b ON b.id = e.book_id JOIN users u ON u.id = e.user_id',
+);
 
+/**
+ * @param {Db} db
+ * @param {number} id
+ */
 async function findEntry(db, id) {
-  const row = await db.get(`${SELECT_ENTRY_WITH_USER} WHERE e.id = ?`, [Number(id)]);
+  const row = await db.get(`${SELECT_ENTRY_WITH_USER} WHERE e.id = ?`, [id]);
   if (!row) throw new HttpError(404, 'Log entry not found.');
   return row;
 }
 
+/**
+ * @param {Row} c
+ * @param {number | undefined} viewerId
+ * @param {number} entryOwnerId
+ */
 const toComment = (c, viewerId, entryOwnerId) => ({
   id: c.id,
   body: c.body,
@@ -101,6 +139,9 @@ const toComment = (c, viewerId, entryOwnerId) => ({
 });
 
 // ---------- routes
+/**
+ * @param {Db} db
+ */
 export function socialRouter(db) {
   const r = Router();
 
@@ -125,8 +166,8 @@ export function socialRouter(db) {
       );
       const more = rows.length > FEED_PAGE;
       const items = await entriesWithSocial(db, me.id, rows.slice(0, FEED_PAGE));
-      const following = (await db.get('SELECT COUNT(*) AS n FROM follows WHERE follower_id = ?', [me.id])).n;
-      res.json({ items, nextBefore: more ? items.at(-1).id : null, following });
+      const following = await count(db, 'SELECT COUNT(*) AS n FROM follows WHERE follower_id = ?', [me.id]);
+      res.json({ items, nextBefore: more ? (items.at(-1)?.id ?? null) : null, following });
     }),
   );
 
@@ -136,7 +177,7 @@ export function socialRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const me = currentUser(res);
-      const row = await findEntry(db, req.params.id);
+      const row = await findEntry(db, parseId(req.params.id, 'Log entry not found.'));
       const [entry] = await entriesWithSocial(db, me.id, [row]);
       const comments = await db.all(
         `SELECT c.*, u.username, u.avatar_url FROM comments c JOIN users u ON u.id = c.user_id
@@ -163,8 +204,8 @@ export function socialRouter(db) {
       requireAuth,
       h(async (req, res) => {
         const me = currentUser(res);
-        const row = await findEntry(db, req.params.id);
-        const target = { to: row.user_id, actor: me.id, targetType: 'entry', targetId: row.id };
+        const row = await findEntry(db, parseId(req.params.id, 'Log entry not found.'));
+        const target = { to: row.user_id, actor: me.id, targetType: /** @type {const} */ ('entry'), targetId: row.id };
         await db.transaction(async (tx) => {
           await tx.run(`DELETE FROM ${opposite} WHERE user_id = ? AND target_type = 'entry' AND target_id = ?`, [
             me.id,
@@ -187,7 +228,7 @@ export function socialRouter(db) {
       requireAuth,
       h(async (req, res) => {
         const me = currentUser(res);
-        const row = await findEntry(db, req.params.id);
+        const row = await findEntry(db, parseId(req.params.id, 'Log entry not found.'));
         await db.run(`DELETE FROM ${table} WHERE user_id = ? AND target_type = 'entry' AND target_id = ?`, [
           me.id,
           row.id,
@@ -205,14 +246,15 @@ export function socialRouter(db) {
     requireAuth,
     h(async (req, res) => {
       const me = currentUser(res);
-      const row = await findEntry(db, req.params.id);
+      const row = await findEntry(db, parseId(req.params.id, 'Log entry not found.'));
       const body = typeof req.body?.body === 'string' ? req.body.body.trim() : '';
       if (!body) throw new HttpError(400, 'Write something first.', { body: 'Write something first.' });
       if (body.length > COMMENT_MAX)
         throw new HttpError(400, 'Please fix the highlighted fields.', {
           body: `Comments can be up to ${COMMENT_MAX} characters.`,
         });
-      const c = await db.get(
+      const c = await one(
+        db,
         `INSERT INTO comments (user_id, target_type, target_id, body, created_at) VALUES (?, 'entry', ?, ?, ?)
          RETURNING *`,
         [me.id, row.id, body, now()],
@@ -241,7 +283,7 @@ export function socialRouter(db) {
         `SELECT c.id, c.user_id, e.user_id AS owner_id FROM comments c
          JOIN log_entries e ON c.target_type = 'entry' AND e.id = c.target_id
          WHERE c.id = ?`,
-        [Number(req.params.id)],
+        [parseId(req.params.id, 'Comment not found.')],
       );
       if (!c) throw new HttpError(404, 'Comment not found.');
       if (c.user_id !== me.id && c.owner_id !== me.id) throw new HttpError(403, "You can't delete this comment.");
@@ -310,6 +352,10 @@ export function socialRouter(db) {
   return r;
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function unreadCount(db, userId) {
-  return (await db.get('SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', [userId])).n;
+  return count(db, 'SELECT COUNT(*) AS n FROM notifications WHERE user_id = ? AND read_at IS NULL', [userId]);
 }
