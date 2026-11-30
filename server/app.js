@@ -60,7 +60,8 @@ export function createApp(db, opts = {}) {
   const dist = join(import.meta.dirname, '..', 'dist');
   if (existsSync(dist)) {
     app.use(express.static(dist));
-    app.get('*', (_req, res) => res.sendFile(join(dist, 'index.html')));
+    // Express 5 needs a named wildcard ('*' alone is no longer a valid path).
+    app.get('/{*splat}', (_req, res) => res.sendFile(join(dist, 'index.html')));
   }
 
   app.use(errorHandler);
