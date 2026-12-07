@@ -4,6 +4,7 @@ import { Cover } from './Cover';
 import { Stars } from './Stars';
 import { Avatar } from './Avatar';
 import { LikeButton } from './LikeButton';
+import { CriticBadge } from './CriticBadge';
 import { CommentIcon, HeartIcon, RepeatIcon } from './Icons';
 import { timeAgo } from '../time';
 
@@ -18,6 +19,7 @@ export function EntryCard({ item }) {
           <Avatar user={e.user} size={32} />
           <strong>{e.user.username}</strong>
         </Link>
+        <CriticBadge user={e.user} />
         <span className="muted small">
           {e.isReread ? 're-read' : e.review ? 'reviewed' : 'read'} · {timeAgo(e.createdAt)}
         </span>

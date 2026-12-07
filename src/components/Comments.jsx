@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { Avatar } from './Avatar';
 import { XIcon } from './Icons';
+import { CriticBadge } from './CriticBadge';
 import { timeAgo } from '../time';
 
 const COMMENT_MAX = 1000;
@@ -63,6 +64,7 @@ export function Comments({ postPath, placeholder = 'Add a comment', comments, on
                   <Link to={`/u/${c.user.username}`} className="plain-link">
                     <strong>{c.user.username}</strong>
                   </Link>
+                  <CriticBadge user={c.user} />
                   <span className="muted small">{timeAgo(c.createdAt)}</span>
                   {c.canDelete && (
                     <button className="icon-btn comment__delete" onClick={() => remove(c)} aria-label="Delete comment">

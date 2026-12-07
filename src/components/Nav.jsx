@@ -55,8 +55,14 @@ export function Nav() {
             <PlusIcon /> <span className="nav__log-text">Log</span>
           </button>
           <div className="user-menu">
-            <button className="avatar" onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu}>
-              {user?.username[0].toUpperCase()}
+            <button
+              className="avatar"
+              onClick={() => setMenu(!menu)}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-label="Your account"
+            >
+              {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user?.username[0].toUpperCase()}
             </button>
             {menu && (
               <div className="user-menu__pop" role="menu" onMouseLeave={() => setMenu(false)}>
@@ -70,6 +76,11 @@ export function Nav() {
                 <NavLink to="/settings" role="menuitem" onClick={() => setMenu(false)}>
                   Settings
                 </NavLink>
+                {user?.role === 'admin' && (
+                  <NavLink to="/admin" role="menuitem" onClick={() => setMenu(false)}>
+                    Admin
+                  </NavLink>
+                )}
                 <button role="menuitem" onClick={signOut}>
                   Log out
                 </button>
@@ -94,6 +105,7 @@ export function Nav() {
             {user && <NavLink to={`/u/${user.username}/lists`}>Lists</NavLink>}
             <NavLink to="/notifications">Notifications</NavLink>
             <NavLink to="/settings">Settings</NavLink>
+            {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <button onClick={signOut}>Log out</button>
             <p className="nav-drawer__who muted small">Signed in as {user?.username}</p>
           </nav>

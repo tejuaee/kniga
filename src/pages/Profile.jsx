@@ -23,6 +23,7 @@ import { FollowButton } from '../components/FollowButton';
 import { ProfileLists } from './Lists';
 import { Loading, LoadError } from '../components/States';
 import { ImageEditor } from '../components/ImageEditor';
+import { CriticBadge } from '../components/CriticBadge';
 
 const BIO_MAX = 300;
 
@@ -167,8 +168,6 @@ export function Profile({ tab = 'profile' }) {
  */
 function pictureError(e) {
   if (!(e instanceof ApiError)) return 'Could not reach Kniga. Check your connection.';
-  // The upload routes belong to the server work for week 14; until they're deployed the API says 404 / 415.
-  if (e.status === 404 || e.status === 405 || e.status === 415) return "Picture uploads aren't switched on yet.";
   return e.fields.image ?? e.message;
 }
 
@@ -263,7 +262,8 @@ function ProfileHeader({ data, onBio, onFollow, onPictures }) {
         <div className="profile-header__who">
           <div className="profile-header__name">
             <h1 className="serif-title serif-title--xl">{user.username}</h1>
-            {user.role === 'critic' && <span className="badge">Critic</span>}
+            <CriticBadge user={user} />
+            {user.patron && <span className="badge badge--patron">Patron</span>}
             {!isMe && <FollowButton username={user.username} following={isFollowing} onChange={onFollow} />}
             {isMe && !editing && (
               <button
@@ -366,7 +366,7 @@ function PatronNotice({ onClose }) {
         </h2>
         <p className="muted">
           Patrons support Kniga and can put a wide picture across the top of their profile. Everyone can change their
-          profile photo.
+          profile photo. To become a Patron, ask a Kniga admin.
         </p>
         <div className="image-editor__foot">
           <button type="button" className="btn btn--primary btn--sm" onClick={onClose}>

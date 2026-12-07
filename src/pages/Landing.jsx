@@ -6,6 +6,7 @@ import { Cover } from '../components/Cover';
 import { Stars } from '../components/Stars';
 import { Avatar } from '../components/Avatar';
 import { Loading } from '../components/States';
+import { CriticBadge } from '../components/CriticBadge';
 import { formatDate } from './Home';
 
 const STEPS = [
@@ -133,7 +134,7 @@ export function Landing() {
                       <p className="landing-review__by">
                         <Avatar user={r.user} size={22} />
                         <span>{r.user.username}</span>
-                        {r.user.role === 'critic' && <span className="badge">Critic</span>}
+                        <CriticBadge user={r.user} />
                         {r.rating !== null && <Stars value={r.rating} size={13} compact />}
                       </p>
                       <p className="landing-review__text">{r.excerpt}</p>

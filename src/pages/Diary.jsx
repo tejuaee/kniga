@@ -7,23 +7,45 @@ import { Stars } from '../components/Stars';
 import { HeartIcon, PencilIcon, RepeatIcon, ReviewIcon } from '../components/Icons';
 import { EmptyState, Loading } from '../components/States';
 
-/** Letterboxd-style diary: grouped by month, one row per log entry. */
+const PAGE = 50;
+
+/** Letterboxd-style diary: grouped by month, one row per log entry, PAGE entries at a time. */
 export function Diary() {
   const { openLog, version } = useLog();
   const [year, setYear] = useState(/** @type {number | 'all'} */ ('all'));
   const [entries, setEntries] = useState(null);
   const [years, setYears] = useState([]);
   const [failed, setFailed] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const path = (offset) => `/logs?limit=${PAGE}&offset=${offset}${year === 'all' ? '' : `&year=${year}`}`;
 
   useEffect(() => {
     setFailed(false);
-    api(`/logs${year === 'all' ? '' : `?year=${year}`}`)
+    api(path(0))
       .then((r) => {
         setEntries(r.entries);
         setYears(r.years);
+        setHasMore(r.hasMore);
       })
       .catch(() => setFailed(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, version]);
+
+  const more = async () => {
+    setLoadingMore(true);
+    try {
+      const r = await api(path(entries.length));
+      const seen = new Set(entries.map((e) => e.id));
+      setEntries([...entries, ...r.entries.filter((e) => !seen.has(e.id))]);
+      setHasMore(r.hasMore);
+    } catch {
+      window.alert("Couldn't load more entries. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const months = useMemo(() => {
     const groups = [];
@@ -192,6 +214,13 @@ export function Diary() {
               )}
             </tbody>
           </table>
+          {hasMore && (
+            <div className="feed__more">
+              <button className="btn btn--secondary" onClick={more} disabled={loadingMore}>
+                {loadingMore ? 'Loading…' : 'Show older entries'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

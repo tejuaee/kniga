@@ -51,7 +51,7 @@ export async function hydrate(db, rows) {
  * A reader's entries, newest first.
  * @param {Db} db
  * @param {number} userId
- * @param {{ bookId?: number, year?: number | string, limit?: number, withReview?: boolean }} [opts]
+ * @param {{ bookId?: number, year?: number | string, limit?: number, offset?: number, withReview?: boolean }} [opts]
  */
 export async function listEntries(db, userId, opts = {}) {
   const where = ['e.user_id = ?'];
@@ -66,7 +66,8 @@ export async function listEntries(db, userId, opts = {}) {
     where.push(`substr(COALESCE(e.read_on, e.created_at), 1, 4) = ?`);
     params.push(String(opts.year));
   }
-  const limit = opts.limit ? `LIMIT ${Math.min(Math.max(1, Math.floor(opts.limit)), 500)}` : '';
+  const offset = opts.offset ? Math.min(Math.max(0, Math.floor(opts.offset)), 1e6) : 0;
+  const limit = opts.limit ? `LIMIT ${Math.min(Math.max(1, Math.floor(opts.limit)), 501)} OFFSET ${offset}` : '';
   const rows = await db.all(`${SELECT_ENTRY} WHERE ${where.join(' AND ')} ${ORDER} ${limit}`, params);
   return hydrate(db, rows);
 }
@@ -204,22 +205,28 @@ export function logsRouter(db) {
   const r = Router();
   r.use(requireAuth);
 
-  // Diary
+  // Diary. With ?limit=N it comes a page at a time: ?offset= skips entries, `hasMore` says if there are more.
   r.get(
     '/',
     h(async (req, res) => {
       const year = req.query.year ? Number(req.query.year) : undefined;
       const limit = req.query.limit ? Number(req.query.limit) : undefined;
-      const entries = await listEntries(db, currentUser(res).id, {
+      const paged = limit !== undefined && Number.isFinite(limit) && limit >= 1;
+      const pageSize = paged ? Math.min(Math.floor(limit), 500) : 0;
+      const offset = Number(req.query.offset);
+      const rows = await listEntries(db, currentUser(res).id, {
         year: Number.isInteger(year) ? year : undefined,
-        limit: Number.isFinite(limit) ? limit : undefined,
+        // one extra row tells whether another page follows
+        limit: paged ? pageSize + 1 : undefined,
+        offset: paged && Number.isFinite(offset) ? offset : 0,
       });
+      const entries = paged ? rows.slice(0, pageSize) : rows;
       const years = await db.all(
         `SELECT DISTINCT substr(COALESCE(read_on, created_at), 1, 4) AS y FROM log_entries
          WHERE user_id = ? ORDER BY y DESC`,
         [currentUser(res).id],
       );
-      res.json({ entries, years: years.map((y) => Number(y.y)) });
+      res.json({ entries, years: years.map((y) => Number(y.y)), hasMore: paged && rows.length > pageSize });
     }),
   );
 

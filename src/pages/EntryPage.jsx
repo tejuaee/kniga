@@ -8,6 +8,7 @@ import { LikeButton } from '../components/LikeButton';
 import { HeartIcon, RepeatIcon } from '../components/Icons';
 import { Comments } from '../components/Comments';
 import { formatDate } from './Home';
+import { CriticBadge } from '../components/CriticBadge';
 import { Loading, LoadError } from '../components/States';
 
 /** `/entry/:id`: one reader's log / review, with likes and comments. */
@@ -49,6 +50,7 @@ export function EntryPage() {
               {e.isReread ? 'Re-read' : 'Read'} by <strong>{e.user.username}</strong>
             </span>
           </Link>
+          <CriticBadge user={e.user} />
           <h1 className="serif-title serif-title--xl">
             <Link to={`/book/${e.book.id}`} className="plain-link">
               {e.book.title}
