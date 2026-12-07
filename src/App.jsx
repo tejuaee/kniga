@@ -21,6 +21,7 @@ import { Notifications } from './pages/Notifications';
 import { ListPage } from './pages/Lists';
 import { Settings } from './pages/Settings';
 import { CriticRequest } from './pages/CriticRequest';
+import { Landing } from './pages/Landing';
 
 /** Nav bar + page, for signed-in readers. A crash inside one page doesn't take down the nav. */
 function Shell({ children }) {
@@ -42,6 +43,18 @@ function AppShell() {
         <Outlet />
       </Shell>
     </RequireAuth>
+  );
+}
+
+/** `/`: your home page when signed in, the public front page otherwise. */
+function HomeRoute() {
+  const { user, loading } = useAuth();
+  if (loading) return <Loading page />;
+  if (!user) return <Landing />;
+  return (
+    <Shell>
+      <Home />
+    </Shell>
   );
 }
 
@@ -102,8 +115,8 @@ export function App() {
       />
       <Route path="/reset" element={<ResetPassword />} />
       <Route path="/verify" element={<Verify />} />
+      <Route path="/" element={<HomeRoute />} />
       <Route element={<AppShell />}>
-        <Route path="/" element={<Home />} />
         <Route path="/diary" element={<Diary />} />
         <Route path="/book/:id" element={<BookPage />} />
         <Route path="/search" element={<Search />} />
