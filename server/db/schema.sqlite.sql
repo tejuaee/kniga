@@ -122,7 +122,7 @@ CREATE TABLE IF NOT EXISTS follows (
 );
 CREATE INDEX IF NOT EXISTS follows_followee ON follows(followee_id);
 
--- Likes and comments. target_type says what is liked/commented: 'entry' (a log / review) now, 'list' later.
+-- Likes and comments. target_type says what is liked/commented: 'entry' (a log / review) or 'list'.
 CREATE TABLE IF NOT EXISTS likes (
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'list')),

@@ -31,6 +31,19 @@ Built from the app's own tokens (`src/styles.css`) so the designs and the code m
 Starter plan's MCP tool-call limit was reached. The live app already works at 375px, so it can be used as the
 reference for them.
 
+## Week 14 (built in code, Figma frames still to draw)
+
+| Screen                                  | Matches                                                  | Status      |
+| --------------------------------------- | -------------------------------------------------------- | ----------- |
+| Desktop + Phone / Front page (signed out) | `src/pages/Landing.jsx` (`/` when signed out)            | Code done   |
+| Dialog / Profile photo (crop, preview)  | `src/components/ImageEditor.jsx` (`kind="avatar"`)       | Code done   |
+| Dialog / Profile cover (crop, preview)  | `src/components/ImageEditor.jsx` (`kind="cover"`)        | Code done   |
+| Dialog / Covers are for Patrons         | `PatronNotice` in `src/pages/Profile.jsx`                | Code done   |
+| Desktop + Phone / Profile with cover    | `ProfileHeader` in `src/pages/Profile.jsx`, `.profile-cover` | Code done   |
+
+All use the existing tokens and components (Button, Badge, Book cover), so the Figma frames can be drawn from the
+running app.
+
 ## Profile mockup
 
 `profile-mockup/` is the original profile-page design export, kept for reference only.
