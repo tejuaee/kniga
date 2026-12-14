@@ -1,0 +1,63 @@
+# Daily database backup (week 14). Dumps the online Postgres database, encrypts the file, and keeps it as a
+# workflow artifact for 30 days. Restoring: docs/DEPLOY.md.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions):
+#   BACKUP_DATABASE_URL  Render → kniga-db → Connections → External Database URL
+#   BACKUP_PASSPHRASE    a long random password; keep a copy outside GitHub, it is the only way to open a backup
+# Until both are set the job skips itself.
+name: Backup
+
+on:
+  schedule:
+    - cron: '0 18 * * *' # every day at 02:00 Ulaanbaatar time
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      DB_CLIENT: postgres
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets are set
+        id: secrets
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "BACKUP_DATABASE_URL or BACKUP_PASSPHRASE is not set; skipping." >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v7
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - if: steps.secrets.outputs.ready == 'true'
+        run: npm ci --omit=dev
+      - name: Dump and encrypt
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          name="kniga-$(date -u +%Y-%m-%dT%H-%M)"
+          node server/backup.js dump "$RUNNER_TEMP/$name.json.gz"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
+            --output "$RUNNER_TEMP/$name.json.gz.gpg" "$RUNNER_TEMP/$name.json.gz" <<< "$BACKUP_PASSPHRASE"
+          rm "$RUNNER_TEMP/$name.json.gz"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - if: steps.secrets.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ runner.temp }}/${{ env.NAME }}.json.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
