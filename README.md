@@ -224,23 +224,28 @@ Copy `.env.example` to `.env`. Every variable is optional.
 | `DATABASE_URL`  | (none)                  | Postgres connection string            |
 | `APP_URL`       | `http://localhost:5173` | Base URL used in email links          |
 
+Going online (Render, Postgres, real email, daily backups) needs a few more: `TRUST_PROXY`, `MAIL_FROM`,
+`RESEND_API_KEY` or `BREVO_API_KEY`, `DATABASE_SSL`. See [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Commands
 
-| Command                        | What it does                                                             |
-| ------------------------------ | ------------------------------------------------------------------------ |
-| `npm run dev`                  | API on :3001 (with dev guest login) and web app on :5173                 |
-| `npm run build && npm start`   | Production: one server on :3001 serves the API and the built app         |
-| `npm run covers`               | Fetch covers for catalog books that have none (Open Library, no API key) |
-| `npm run make-admin -- <name>` | Give a reader the admin role (`--remove` to take it back)                |
-| `npm run lint` / `format`      | ESLint / Prettier                                                        |
-| `npm run typecheck`            | `tsc` over server (strict), tests and web app                            |
+| Command                           | What it does                                                             |
+| --------------------------------- | ------------------------------------------------------------------------ |
+| `npm run dev`                     | API on :3001 (with dev guest login) and web app on :5173                 |
+| `npm run build && npm start`      | Production: one server on :3001 serves the API and the built app         |
+| `npm run covers`                  | Fetch covers for catalog books that have none (Open Library, no API key) |
+| `npm run make-admin -- <name>`    | Give a reader the admin role (`--remove` to take it back)                |
+| `npm run backup`                  | Save every table to `data/backups/kniga-<date>.json.gz`                  |
+| `npm run restore -- <file> --yes` | Replace everything in the database with a backup                         |
+| `npm run lint` / `format`         | ESLint / Prettier                                                        |
+| `npm run typecheck`               | `tsc` over server (strict), tests and web app                            |
 
 ---
 
 ## Roadmap
 
 - [x] Password reset
-- [ ] A real email provider (the mailer is a single `send()` to swap)
+- [x] A real email provider (Resend or Brevo) and a Render deploy with daily backups ([docs/DEPLOY.md](docs/DEPLOY.md))
 - [ ] Postgres job in CI
 - [x] Admin review of critic requests, and patron covers
 - [ ] Import from Goodreads CSV

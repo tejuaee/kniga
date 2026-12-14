@@ -16,6 +16,7 @@ import { criticsRouter } from './critics.js';
 import { landingRouter } from './landing.js';
 import { adminRouter } from './admin.js';
 import { pictureUploadsRouter, pictureRemovalRouter } from './pictures.js';
+import { trustProxySetting } from './config.js';
 
 /**
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
@@ -41,9 +42,26 @@ function requireJson(req, _res, next) {
 export function createApp(db, opts = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback');
+  // Behind Render's proxy (TRUST_PROXY=1) req.ip is the visitor's address and req.secure sees HTTPS.
+  app.set('trust proxy', opts.trustProxy ?? trustProxySetting(process.env.TRUST_PROXY));
+  if (process.env.NODE_ENV === 'production') {
+    app.use((req, res, next) => {
+      // Browsers that have seen the site over HTTPS refuse plain HTTP to it for six months.
+      if (req.secure) res.set('Strict-Transport-Security', 'max-age=15552000');
+      next();
+    });
+  }
 
   const api = express.Router();
+  // For the host's health check and uptime monitors: is the server up and can it reach the database?
+  api.get('/health', async (_req, res) => {
+    try {
+      await db.get('SELECT 1 AS ok');
+      res.set('Cache-Control', 'no-store').json({ ok: true, database: db.client });
+    } catch {
+      res.status(503).set('Cache-Control', 'no-store').json({ ok: false, database: db.client });
+    }
+  });
   api.use(loadUser(db));
   // Picture uploads send the image itself, not JSON, so they come before the JSON-only guard (see pictures.js).
   api.use(pictureUploadsRouter(db));

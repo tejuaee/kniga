@@ -76,6 +76,22 @@ async function connect(url) {
   // COUNT(*) comes back as bigint and AVG(...) as numeric; pg returns both as strings unless told otherwise.
   pg.types.setTypeParser(20, Number);
   pg.types.setTypeParser(1700, Number);
-  const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-  return new pg.Pool({ connectionString: url, ssl: local ? false : { rejectUnauthorized: false } });
+  return new pg.Pool({
+    connectionString: url,
+    ssl: useSsl(url, process.env.DATABASE_SSL) ? { rejectUnauthorized: false } : false,
+  });
+}
+
+/**
+ * Whether to connect over TLS. Hosted databases (Supabase, Render's external URL) need it; a database on this
+ * machine, or one reached over a host's private network, may not offer it. DATABASE_SSL=false or
+ * `?sslmode=disable` in the URL turns it off; DATABASE_SSL=true forces it on.
+ * @param {string} url
+ * @param {string | undefined} setting  DATABASE_SSL
+ */
+export function useSsl(url, setting) {
+  if (setting === 'true') return true;
+  if (setting === 'false') return false;
+  if (/[?&]sslmode=disable\b/.test(url)) return false;
+  return !/@(localhost|127\.0\.0\.1)[:/]/.test(url);
 }

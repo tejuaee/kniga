@@ -249,7 +249,7 @@ export async function issueVerification(db, user) {
     new Date(Date.now() + VERIFY_HOURS * 36e5).toISOString(),
   ]);
   const link = `${appUrl()}/verify?token=${token}`;
-  send({
+  await send({
     to: user.email,
     subject: 'Confirm your Kniga account',
     text: `Hi ${user.username},\n\nConfirm your email to finish setting up Kniga:\n${link}\n\nThis link expires in ${VERIFY_HOURS} hours.`,
@@ -425,7 +425,7 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
           new Date(Date.now() + RESET_MINUTES * 6e4).toISOString(),
         ]);
         const link = `${appUrl()}/reset?token=${token}`;
-        send({
+        await send({
           to: user.email,
           subject: 'Reset your Kniga password',
           text: `Hi ${user.username},\n\nSomeone asked to reset the password for your Kniga account. To choose a new one, open:\n${link}\n\nThis link works once and expires in ${RESET_MINUTES} minutes. If it wasn't you, ignore this email; your password stays the same.`,
