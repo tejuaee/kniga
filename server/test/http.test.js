@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useServer } from './harness.js';
+import { parseId } from '../http.js';
 
 // Cross-cutting HTTP behaviour: routing, body parsing, id validation.
 const srv = useServer();
@@ -47,4 +48,20 @@ test('the login limiter kicks in after 10 failed attempts', async () => {
   const api = srv.client();
   for (let i = 0; i < 10; i++) await api('/auth/login', 'POST', { identifier: 'ghost', password: 'wrong1234' });
   assert.equal((await api('/auth/login', 'POST', { identifier: 'ghost', password: 'wrong1234' })).status, 429);
+});
+
+test('ids too big for a Postgres INTEGER are refused, not passed to the database', async () => {
+  assert.throws(() => parseId('2147483648'), { status: 404 });
+  assert.equal(parseId('2147483647'), 2147483647);
+  const api = await srv.signup('big_ids');
+  assert.equal((await api('/logs', 'POST', { bookId: 99999999999 })).status, 400);
+  assert.equal((await api('/users/me/favorites', 'PUT', { bookIds: [99999999999, null, null, null] })).status, 400);
+});
+
+test('null characters, which Postgres cannot store, never reach the database', async () => {
+  const api = await srv.signup('nul_chars');
+  const list = await api('/lists', 'POST', { title: 'a\u0000b' });
+  assert.equal(list.body.list.title, 'ab');
+  assert.equal((await api('/books/search?q=a%00b')).status, 400);
+  assert.equal((await api('/users/a%00b')).status, 400);
 });

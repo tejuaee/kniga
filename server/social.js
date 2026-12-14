@@ -1,7 +1,7 @@
 /** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
 import { now, one, count, inList } from './db/index.js';
-import { HttpError, h, parseId } from './http.js';
+import { HttpError, h, parseId, isId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { SELECT_ENTRY, hydrate } from './logs.js';
 
@@ -203,7 +203,7 @@ export function socialRouter(db) {
       const before = Number(req.query.before);
       const params = [me.id];
       let older = '';
-      if (Number.isInteger(before) && before > 0) {
+      if (isId(before)) {
         older = 'AND e.id < ?';
         params.push(before);
       }
