@@ -23,3 +23,6 @@ logs/
 !.env.example
 .idea/
 *.swp
+
+# local data dumps hold user data
+supabase/seed.sql

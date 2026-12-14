@@ -185,6 +185,33 @@ check, type-check, tests on Node 22 and 24, a production build, and a smoke test
 
 ---
 
+## Database workflow (Supabase)
+
+Schema changes are tried on a local Supabase first, then pushed to the live project. You need
+[Docker Desktop](https://docs.docker.com/desktop/) running.
+
+One-time setup: `npx supabase login`, then `npx supabase link --project-ref <your-project-ref>`. To point the app
+at the local database, set these in `.env`:
+
+```bash
+DB_CLIENT=postgres
+DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:54322/postgres
+```
+
+| Command                  | What it does                                                |
+| ------------------------ | ----------------------------------------------------------- |
+| `npm run db:start`       | Start the local Supabase (Studio on http://localhost:54323) |
+| `npm run db:stop`        | Stop it                                                     |
+| `npm run db:new <name>`  | Create an empty migration to write by hand                  |
+| `npm run db:diff <name>` | Create a migration from changes made in the local database  |
+| `npm run db:reset`       | Rebuild the local database from the migrations and seed     |
+| `npm run db:dump`        | Copy the live data into `supabase/seed.sql`                 |
+| `npm run db:push`        | Apply pending migrations to the live project                |
+
+Also make every schema change in `server/db/schema.postgres.sql` and `schema.sqlite.sql`, because the server and
+tests use them. New tables need `ENABLE ROW LEVEL SECURITY` in their migration. Never commit `seed.sql`: it
+holds user data.
+
 ## Configuration
 
 Copy `.env.example` to `.env`. Every variable is optional.
