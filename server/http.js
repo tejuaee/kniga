@@ -21,13 +21,23 @@ export class HttpError extends Error {
 }
 
 /**
+ * True for a number that can be a row id: a positive integer that fits a Postgres INTEGER.
+ * A bigger one can't match a row, and Postgres rejects the query (a 500) instead of finding nothing.
+ * @param {unknown} value
+ * @returns {value is number}
+ */
+export function isId(value) {
+  return typeof value === 'number' && Number.isInteger(value) && value > 0 && value <= 2147483647;
+}
+
+/**
  * A route id (`/books/:id`) as a positive integer. Anything else can't match a row, so it's a 404.
  * @param {unknown} value
  * @param {string} [notFound]  message for the 404
  */
 export function parseId(value, notFound = 'Not found.') {
   const id = Number(value);
-  if (!Number.isSafeInteger(id) || id <= 0) throw new HttpError(404, notFound);
+  if (!isId(id)) throw new HttpError(404, notFound);
   return id;
 }
 

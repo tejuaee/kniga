@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { useServer } from './harness.js';
+import { userForGoogle } from '../oauth.js';
 
 /** @type {Record<string, import('../types.js').GoogleProfile>} */
 const PROFILES = {
@@ -147,4 +148,24 @@ test('Google: a Google-only account can be deleted with just the username', asyn
   if (me.hasPassword) return; // an earlier test may have set one
   assert.equal((await g.api('/account', 'DELETE', { confirm: me.username })).status, 200);
   assert.equal((await g.api('/auth/me')).body.user, null);
+});
+
+test('Google: creating an account only queries through its own transaction', async () => {
+  let inTransaction = false;
+  /** @type {any} */
+  const tx = {
+    get: async (/** @type {string} */ sql) => (sql.startsWith('INSERT') ? { id: 1 } : undefined),
+    run: async () => ({ changes: 1 }),
+  };
+  /** @type {any} */
+  const db = {
+    get: async () => {
+      assert.equal(inTransaction, false, 'queried outside the transaction');
+    },
+    transaction: async (/** @type {(q: any) => unknown} */ fn) => {
+      inTransaction = true;
+      return fn(tx);
+    },
+  };
+  await userForGoogle(db, { sub: 'g-500', email: 'n@gmail.com', emailVerified: true, name: 'Nomin' });
 });

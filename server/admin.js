@@ -1,7 +1,7 @@
 /** @import { Db, Row, SqlParam } from './types.js' */
 import { Router } from 'express';
 import { now, escapeLike, count } from './db/index.js';
-import { HttpError, h, parseId } from './http.js';
+import { HttpError, h, parseId, isId } from './http.js';
 import { requireAdmin, currentUser } from './auth.js';
 import { notify } from './social.js';
 
@@ -110,7 +110,7 @@ export function adminRouter(db) {
         where.push(`(lower(c.body) LIKE lower(?) ESCAPE '\\' OR lower(u.username) LIKE lower(?) ESCAPE '\\')`);
         params.push(`%${escapeLike(q)}%`, `%${escapeLike(q)}%`);
       }
-      if (Number.isSafeInteger(before) && before > 0) {
+      if (isId(before)) {
         where.push('c.id < ?');
         params.push(before);
       }

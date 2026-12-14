@@ -1,7 +1,7 @@
 /** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
 import { now, escapeLike, one } from './db/index.js';
-import { HttpError, h, parseId } from './http.js';
+import { HttpError, h, parseId, isId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 
 // A log entry as the API returns it:
@@ -111,7 +111,7 @@ export async function validateLog(db, body, opts) {
 
   const bookId = Number(body.bookId);
   if (opts.requireBook) {
-    if (!Number.isInteger(bookId) || !(await db.get('SELECT 1 FROM books WHERE id = ?', [bookId])))
+    if (!isId(bookId) || !(await db.get('SELECT 1 FROM books WHERE id = ?', [bookId])))
       fields.bookId = 'Choose a book to log.';
   }
 

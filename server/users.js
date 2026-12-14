@@ -1,7 +1,7 @@
 /** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
 import { now, escapeLike, count } from './db/index.js';
-import { HttpError, h } from './http.js';
+import { HttpError, h, isId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { toBook, pageParam, SEARCH_PAGE } from './books.js';
 import { listEntries } from './logs.js';
@@ -160,7 +160,7 @@ export function usersRouter(db) {
     h(async (req, res) => {
       const user = currentUser(res);
       const ids = req.body?.bookIds;
-      if (!Array.isArray(ids) || ids.length !== TOP || !ids.every((x) => x === null || Number.isInteger(x)))
+      if (!Array.isArray(ids) || ids.length !== TOP || !ids.every((x) => x === null || isId(x)))
         throw new HttpError(400, `Send exactly ${TOP} slots, each a book id or null.`);
       const chosen = ids.filter((x) => x !== null);
       if (new Set(chosen).size !== chosen.length) throw new HttpError(400, 'A book can only be in your Top 4 once.');

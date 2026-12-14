@@ -1,5 +1,5 @@
 /** @import { Request, Response } from 'express' */
-/** @import { Db, GoogleOptions, GoogleProfile } from './types.js' */
+/** @import { Db, GoogleOptions, GoogleProfile, Queries } from './types.js' */
 import { Router } from 'express';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { h } from './http.js';
@@ -81,7 +81,7 @@ export const safeNext = (next) =>
 
 /**
  * A free username based on the Google name or email: letters, numbers and underscores, 3–20 long.
- * @param {Db} db
+ * @param {Queries} db
  * @param {GoogleProfile} profile
  */
 export async function pickUsername(db, profile) {
@@ -125,7 +125,7 @@ export async function userForGoogle(db, profile) {
       // (or after setting a password with "Forgot password?" or in Settings).
       user = await tx.get(
         `INSERT INTO users (username, email, password_hash, email_verified_at) VALUES (?, ?, '', ?) RETURNING *`,
-        [await pickUsername(db, profile), profile.email, now()],
+        [await pickUsername(tx, profile), profile.email, now()],
       );
       if (!user) throw new Error('INSERT ... RETURNING returned no row');
     }

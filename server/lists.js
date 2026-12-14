@@ -1,7 +1,7 @@
 /** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
 import { now, one, count, inList } from './db/index.js';
-import { HttpError, h, parseId } from './http.js';
+import { HttpError, h, parseId, isId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
 import { toBook } from './books.js';
 import { socialFor, commentsOn, addComment, notify, unnotify } from './social.js';
@@ -53,7 +53,7 @@ function validateList(body, partial) {
  */
 function bookIdArray(value, field = 'bookIds') {
   if (value === undefined) return [];
-  if (!Array.isArray(value) || !value.every((id) => Number.isInteger(id) && id > 0))
+  if (!Array.isArray(value) || !value.every((id) => isId(id)))
     throw new HttpError(400, 'Book ids must be a list of numbers.', { [field]: 'Invalid book ids.' });
   if (new Set(value).size !== value.length)
     throw new HttpError(400, 'A book can only be in a list once.', { [field]: 'Duplicate books.' });
@@ -202,7 +202,7 @@ export function listsRouter(db) {
       /** @type {Set<number> | null} */
       let holding = null;
       const bookId = Number(req.query.book);
-      if (Number.isInteger(bookId) && bookId > 0 && rows.length) {
+      if (isId(bookId) && rows.length) {
         const hits = await db.all(
           `SELECT list_id FROM list_items WHERE book_id = ? AND list_id IN (${inList(rows.map((l) => l.id))})`,
           [bookId, ...rows.map((l) => l.id)],
@@ -349,8 +349,7 @@ export function listsRouter(db) {
       const user = currentUser(res);
       const row = await findOwnList(db, parseId(req.params.id, 'List not found.'), user);
       const bookId = req.body.bookId;
-      if (!Number.isInteger(bookId) || bookId <= 0)
-        throw new HttpError(400, 'Which book?', { bookId: 'Invalid book.' });
+      if (!isId(bookId)) throw new HttpError(400, 'Which book?', { bookId: 'Invalid book.' });
       await assertBooksExist(db, [bookId]);
       await db.transaction(async (tx) => {
         const exists = await tx.get('SELECT 1 AS x FROM list_items WHERE list_id = ? AND book_id = ?', [

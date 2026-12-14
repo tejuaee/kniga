@@ -48,7 +48,9 @@ export function createApp(db, opts = {}) {
   // Picture uploads send the image itself, not JSON, so they come before the JSON-only guard (see pictures.js).
   api.use(pictureUploadsRouter(db));
   api.use(requireJson);
-  api.use(express.json({ limit: '100kb' }));
+  // Postgres can't store a null character (SQLite can): strip it from bodies, refuse it in URLs.
+  api.use((req, _res, next) => next(req.url.includes('%00') ? new HttpError(400, 'Invalid request.') : undefined));
+  api.use(express.json({ limit: '100kb', reviver: (_key, v) => (typeof v === 'string' ? v.replaceAll('\0', '') : v) }));
   api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
   api.use('/auth', oauthRouter(db, opts.google === undefined ? googleFromEnv() : opts.google));
   api.use('/account', pictureRemovalRouter(db));
