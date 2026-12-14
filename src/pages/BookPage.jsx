@@ -8,6 +8,14 @@ import { ClockIcon, EyeIcon, HeartIcon, PencilIcon, RepeatIcon } from '../compon
 import { formatDate } from './Home';
 import { AddToListModal } from './Lists';
 import { Loading, LoadError } from '../components/States';
+import { BookReviews } from '../components/BookReviews';
+
+/** "3.84 from 12 ratings", or a note when there are none. */
+function average({ ratings, average }, none = 'Not enough ratings yet') {
+  return ratings >= 1 && average !== null
+    ? `${average.toFixed(2)} from ${ratings} rating${ratings === 1 ? '' : 's'}`
+    : none;
+}
 
 export function BookPage() {
   const { id } = useParams();
@@ -75,11 +83,11 @@ export function BookPage() {
             <dt>Readers</dt>
             <dd>{stats.readers}</dd>
             <dt>Average</dt>
-            <dd>
-              {stats.ratings >= 1 && stats.average
-                ? `${stats.average.toFixed(2)} from ${stats.ratings} rating${stats.ratings === 1 ? '' : 's'}`
-                : 'Not enough ratings yet'}
-            </dd>
+            <dd>{average(stats)}</dd>
+            <dt>Critics</dt>
+            <dd>{average(stats.critics, 'No critic ratings yet')}</dd>
+            <dt>Members</dt>
+            <dd>{average(stats.members, 'No member ratings yet')}</dd>
           </dl>
 
           <section className="card-section">
@@ -130,6 +138,8 @@ export function BookPage() {
               <p className="muted">You haven't logged this book yet.</p>
             )}
           </section>
+
+          <BookReviews bookId={book.id} version={version} />
         </div>
 
         {me && (

@@ -78,6 +78,9 @@ export const toPublicUser = (u) => ({
   email: u.email,
   bio: u.bio,
   avatarUrl: u.avatar_url,
+  // A cover only shows while the reader is a Patron (it comes back if they become one again).
+  coverUrl: u.is_patron ? (u.cover_url ?? null) : null,
+  patron: Boolean(u.is_patron),
   role: u.role,
   emailVerified: Boolean(u.email_verified_at),
   // false for accounts made with Google that haven't set a password yet
@@ -211,6 +214,18 @@ export function loadUser(db) {
  */
 export function requireAuth(_req, res, next) {
   if (!res.locals.user) return next(new HttpError(401, 'Please log in first.'));
+  next();
+}
+
+/**
+ * Admin pages: signed in, with the admin role. Anyone else gets a 403 (401 when signed out).
+ * @param {Request} req
+ * @param {Response} res
+ * @param {NextFunction} next
+ */
+export function requireAdmin(req, res, next) {
+  if (!res.locals.user) return next(new HttpError(401, 'Please log in first.'));
+  if (res.locals.user.role !== 'admin') return next(new HttpError(403, 'Only admins can open this page.'));
   next();
 }
 

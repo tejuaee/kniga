@@ -10,6 +10,10 @@
 --   favorite_books                           – profile page Top 4
 --   follows                                  – follow / unfollow other readers (week 12)
 --   likes, comments, notifications           – likes + comments on reviews (lists later), notifications (week 12)
+--   users.cover_url / is_patron, user_images – profile photo and Patron cover picture (week 14)
+--
+-- Columns added to a table after it first shipped are also added by the migration in db/sqlite.js,
+-- because CREATE TABLE IF NOT EXISTS leaves an existing table alone.
 
 CREATE TABLE IF NOT EXISTS users (
   id                INTEGER PRIMARY KEY,
@@ -20,7 +24,9 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url        TEXT,
   role              TEXT NOT NULL DEFAULT 'reader' CHECK (role IN ('reader', 'critic', 'admin')),
   email_verified_at TEXT,
-  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  cover_url         TEXT,
+  is_patron         INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -152,12 +158,13 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 CREATE INDEX IF NOT EXISTS comments_target ON comments(target_type, target_id, id);
 
--- Notifications: user_id is who gets it, actor_id is who did it. type: 'follow' | 'like' | 'comment'.
+-- Notifications: user_id is who gets it, actor_id is who did it.
+-- critic_approved / critic_rejected: an admin decided on the reader's critic request (actor = the admin).
 CREATE TABLE IF NOT EXISTS notifications (
   id          INTEGER PRIMARY KEY,
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   actor_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type        TEXT NOT NULL CHECK (type IN ('follow', 'like', 'comment')),
+  type        TEXT NOT NULL CHECK (type IN ('follow', 'like', 'comment', 'critic_approved', 'critic_rejected')),
   target_type TEXT,
   target_id   INTEGER,
   comment_id  INTEGER REFERENCES comments(id) ON DELETE CASCADE,
@@ -201,3 +208,15 @@ CREATE TABLE IF NOT EXISTS critic_requests (
 );
 CREATE INDEX IF NOT EXISTS critic_requests_user ON critic_requests(user_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS critic_requests_one_pending ON critic_requests(user_id) WHERE status = 'pending';
+
+-- Uploaded pictures: a reader's profile photo and (Patrons only) profile cover, one of each.
+-- Kept in the database so they survive restarts on hosts without a disk. users.avatar_url / cover_url
+-- point at /api/images/<user_id>/<kind>?v=<updated_at>.
+CREATE TABLE IF NOT EXISTS user_images (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('avatar', 'cover')),
+  mime       TEXT NOT NULL,
+  data       BLOB NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, kind)
+);

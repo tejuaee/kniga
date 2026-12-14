@@ -66,6 +66,9 @@ export interface PublicUser {
   email: string;
   bio: string | null;
   avatarUrl: string | null;
+  /** Profile cover picture; only Patrons have one. */
+  coverUrl: string | null;
+  patron: boolean;
   role: string;
   emailVerified: boolean;
   hasPassword: boolean;

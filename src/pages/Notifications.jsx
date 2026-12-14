@@ -40,7 +40,8 @@ export function Notifications() {
         <div className="empty card-section">
           <p className="serif-title">Nothing yet</p>
           <p className="muted">
-            When someone follows you, or likes or comments on your reviews and lists, you'll see it here.
+            When someone follows you, likes or comments on your reviews and lists, or decides on your critic request,
+            you'll see it here.
           </p>
         </div>
       ) : (
@@ -57,6 +58,16 @@ export function Notifications() {
                       <strong>{n.actor.username}</strong>
                     </Link>{' '}
                     {n.type === 'follow' && 'started following you'}
+                    {n.type === 'critic_approved' && (
+                      <>
+                        approved your <Link to="/critic">critic request</Link>. You're now a verified critic.
+                      </>
+                    )}
+                    {n.type === 'critic_rejected' && (
+                      <>
+                        reviewed your <Link to="/critic">critic request</Link> and couldn't approve it this time.
+                      </>
+                    )}
                     {n.type === 'like' && n.entry && (
                       <>
                         liked your review of <Link to={`/entry/${n.entry.id}`}>{n.entry.bookTitle}</Link>

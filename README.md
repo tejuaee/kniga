@@ -52,12 +52,13 @@ images for it from Open Library.
 | **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google, change username / email / password, delete the account |
 | **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                                                                                 |
 | **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                                                                                      |
-| **Diary**         | Every log grouped by month, filterable by year, editable and deletable                                                                                                                     |
-| **Book page**     | Reader average (one active rating per reader), reader count, your own history, Want to read                                                                                                |
-| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews                                                                                                          |
+| **Diary**         | Every log grouped by month, filterable by year, editable and deletable, 50 at a time                                                                                                       |
+| **Book page**     | Reader average (one active rating per reader), critics' and members' averages apart, reader count, everyone's reviews (newest or most liked, 10 at a time), your own history, Want to read |
+| **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews, profile photo, and a cover picture for Patrons                                                          |
 | **Lists**         | Public or private ordered lists (up to 500 books), with reordering, likes, comments, and "Add to list" from any book page                                                                  |
 | **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments (on reviews and lists) and follows                                           |
-| **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status                                                                                |
+| **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status. Approved critics get a badge next to their name                               |
+| **Admin**         | Approve or reject critic requests (the reader is notified), find and delete inappropriate comments, make readers Patrons                                                                   |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
 
 ---
@@ -99,6 +100,8 @@ server/
   oauth.js          Google sign-in (OAuth code flow), account linking by email
   account.js        settings: change password, email, username; delete account
   critics.js        critic verification requests
+  admin.js          admin page API: critic requests, comment moderation, Patrons
+  pictures.js       profile photo and Patron cover uploads, stored in the database
   books.js          catalog search (+ Open Library fallback), book pages, read / liked / want-to-read status
   logs.js           diary entries: validation, tags, CRUD
   lists.js          reading lists and their ordered items
@@ -155,7 +158,8 @@ one on their most recent rated entry. Book averages count one rating per reader.
 
 `users`, `sessions`, `email_verifications`, `password_resets`, `oauth_accounts`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
 liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes`, `dislikes`, `comments`,
-`notifications`, `lists`, `list_items`, `critic_requests`. See `server/db/schema.sqlite.sql`.
+`notifications`, `lists`, `list_items`, `critic_requests`, `user_images` (profile photos and Patron covers). See
+`server/db/schema.sqlite.sql`.
 
 </details>
 
@@ -195,13 +199,14 @@ Copy `.env.example` to `.env`. Every variable is optional.
 
 ## Commands
 
-| Command                      | What it does                                                             |
-| ---------------------------- | ------------------------------------------------------------------------ |
-| `npm run dev`                | API on :3001 (with dev guest login) and web app on :5173                 |
-| `npm run build && npm start` | Production: one server on :3001 serves the API and the built app         |
-| `npm run covers`             | Fetch covers for catalog books that have none (Open Library, no API key) |
-| `npm run lint` / `format`    | ESLint / Prettier                                                        |
-| `npm run typecheck`          | `tsc` over server (strict), tests and web app                            |
+| Command                        | What it does                                                             |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| `npm run dev`                  | API on :3001 (with dev guest login) and web app on :5173                 |
+| `npm run build && npm start`   | Production: one server on :3001 serves the API and the built app         |
+| `npm run covers`               | Fetch covers for catalog books that have none (Open Library, no API key) |
+| `npm run make-admin -- <name>` | Give a reader the admin role (`--remove` to take it back)                |
+| `npm run lint` / `format`      | ESLint / Prettier                                                        |
+| `npm run typecheck`            | `tsc` over server (strict), tests and web app                            |
 
 ---
 
@@ -210,7 +215,7 @@ Copy `.env.example` to `.env`. Every variable is optional.
 - [x] Password reset
 - [ ] A real email provider (the mailer is a single `send()` to swap)
 - [ ] Postgres job in CI
-- [ ] Admin review of critic requests, and patron covers
+- [x] Admin review of critic requests, and patron covers
 - [ ] Import from Goodreads CSV
 
 ## Contributing

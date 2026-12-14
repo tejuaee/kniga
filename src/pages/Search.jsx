@@ -21,6 +21,7 @@ export function Search() {
   const tab = params.get('type') === 'readers' ? 'readers' : 'books';
   const [q, setQ] = useState(urlQ);
   const [results, setResults] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const inputRef = useRef(null);
 
   // Nav search submits a new ?q= while this page is open. Keep in-progress spaces while typing.
@@ -50,13 +51,15 @@ export function Search() {
           r = {
             tab,
             books: b.results,
+            page: 1,
+            hasMore: b.hasMore,
             note:
               b.warning ??
               (b.source === 'openlibrary' && b.results.length ? 'Not in Kniga yet — found on Open Library.' : null),
           };
         } else {
           const m = await api(`/users?q=${enc}`);
-          r = { tab, readers: m.results, note: null };
+          r = { tab, readers: m.results, page: 1, hasMore: m.hasMore, note: null };
         }
       } catch {
         r =
@@ -72,6 +75,26 @@ export function Search() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, tab]);
+
+  // Next page of the same search, added below what's shown.
+  const more = async () => {
+    const enc = encodeURIComponent(q.trim());
+    const page = results.page + 1;
+    setLoadingMore(true);
+    try {
+      if (results.tab === 'books') {
+        const b = await api(`/books/search?q=${enc}&page=${page}`);
+        setResults({ ...results, books: [...results.books, ...b.results], page, hasMore: b.hasMore });
+      } else {
+        const m = await api(`/users?q=${enc}&page=${page}`);
+        setResults({ ...results, readers: [...results.readers, ...m.results], page, hasMore: m.hasMore });
+      }
+    } catch {
+      setResults({ ...results, note: "Couldn't load more results. Try again." });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const active = TABS.find((t) => t.id === tab);
   const count = results ? (results.tab === 'books' ? results.books.length : results.readers.length) : 0;
@@ -172,6 +195,14 @@ export function Search() {
                   onFollowChange={(u, f) => setResults({ ...results, readers: setFollowing(results.readers, u, f) })}
                 />
               </section>
+            )}
+
+            {results.hasMore && (
+              <div className="feed__more">
+                <button className="btn btn--secondary" onClick={more} disabled={loadingMore}>
+                  {loadingMore ? 'Loading…' : 'Show more'}
+                </button>
+              </div>
             )}
           </>
         )}

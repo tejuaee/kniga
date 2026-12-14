@@ -3,7 +3,7 @@ import { Router } from 'express';
 import { now, escapeLike, count } from './db/index.js';
 import { HttpError, h } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
-import { toBook } from './books.js';
+import { toBook, pageParam, SEARCH_PAGE } from './books.js';
 import { listEntries } from './logs.js';
 import { notify, unnotify } from './social.js';
 
@@ -124,7 +124,8 @@ async function readerCards(db, viewerId, from, params) {
  */
 async function findUser(db, username) {
   const row = await db.get(
-    'SELECT id, username, bio, avatar_url, role, created_at FROM users WHERE lower(username) = lower(?)',
+    `SELECT id, username, bio, avatar_url, cover_url, is_patron, role, created_at FROM users
+     WHERE lower(username) = lower(?)`,
     [String(username)],
   );
   if (!row) throw new HttpError(404, 'No reader with that username.');
@@ -182,14 +183,15 @@ export function usersRouter(db) {
     }),
   );
 
-  // Reader search: username match, names that start with the query first
+  // Reader search: username match, names that start with the query first. SEARCH_PAGE at a time (?page=).
   r.get(
     '/',
     h(async (req, res) => {
       const q = String(req.query.q ?? '')
         .trim()
         .slice(0, 50);
-      if (q.length < 2) return void res.json({ results: [] });
+      const page = pageParam(req.query.page);
+      if (q.length < 2) return void res.json({ results: [], hasMore: false });
       const esc = escapeLike(q);
       const results = await readerCards(
         db,
@@ -197,10 +199,10 @@ export function usersRouter(db) {
         `FROM users u
          WHERE lower(u.username) LIKE lower(?) ESCAPE '\\'
          ORDER BY (lower(u.username) LIKE lower(?) ESCAPE '\\') DESC, length(u.username), u.username
-         LIMIT 20`,
+         LIMIT ${SEARCH_PAGE + 1} OFFSET ${(page - 1) * SEARCH_PAGE}`,
         [`%${esc}%`, `${esc}%`],
       );
-      res.json({ results });
+      res.json({ results: results.slice(0, SEARCH_PAGE), hasMore: results.length > SEARCH_PAGE });
     }),
   );
 
@@ -216,6 +218,8 @@ export function usersRouter(db) {
           username: row.username,
           bio: row.bio,
           avatarUrl: row.avatar_url,
+          coverUrl: row.is_patron ? row.cover_url : null,
+          patron: Boolean(row.is_patron),
           role: row.role,
           createdAt: row.created_at,
         },

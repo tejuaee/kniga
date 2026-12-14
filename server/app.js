@@ -14,6 +14,8 @@ import { oauthRouter, googleFromEnv } from './oauth.js';
 import { accountRouter } from './account.js';
 import { criticsRouter } from './critics.js';
 import { landingRouter } from './landing.js';
+import { adminRouter } from './admin.js';
+import { pictureUploadsRouter, pictureRemovalRouter } from './pictures.js';
 
 /**
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
@@ -42,11 +44,14 @@ export function createApp(db, opts = {}) {
   app.set('trust proxy', 'loopback');
 
   const api = express.Router();
+  api.use(loadUser(db));
+  // Picture uploads send the image itself, not JSON, so they come before the JSON-only guard (see pictures.js).
+  api.use(pictureUploadsRouter(db));
   api.use(requireJson);
   api.use(express.json({ limit: '100kb' }));
-  api.use(loadUser(db));
   api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
   api.use('/auth', oauthRouter(db, opts.google === undefined ? googleFromEnv() : opts.google));
+  api.use('/account', pictureRemovalRouter(db));
   api.use('/account', accountRouter(db));
   api.use('/books', booksRouter(db, opts));
   api.use('/logs', logsRouter(db));
@@ -54,6 +59,7 @@ export function createApp(db, opts = {}) {
   api.use('/lists', listsRouter(db));
   api.use('/critic-requests', criticsRouter(db));
   api.use('/landing', landingRouter(db)); // public front page for signed-out visitors
+  api.use('/admin', adminRouter(db));
   api.use(socialRouter(db)); // /feed, /entries, /comments, /notifications
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
