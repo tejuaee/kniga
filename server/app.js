@@ -41,12 +41,19 @@ function requireJson(req, _res, next) {
 export function createApp(db, opts = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', 'loopback');
+  // Behind a hosting proxy (Render, Railway) set TRUST_PROXY=1 so req.ip is the visitor, not the proxy;
+  // otherwise every visitor shares one rate-limit bucket.
+  app.set('trust proxy', trustProxy(process.env.TRUST_PROXY));
 
   const api = express.Router();
   api.use(loadUser(db));
   // Picture uploads send the image itself, not JSON, so they come before the JSON-only guard (see pictures.js).
   api.use(pictureUploadsRouter(db));
+  // Health check for the host: answers only when the database does.
+  api.get('/health', async (_req, res) => {
+    await db.get('SELECT 1 AS ok');
+    res.json({ ok: true });
+  });
   api.use(requireJson);
   api.use(express.json({ limit: '100kb' }));
   api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
@@ -74,4 +81,16 @@ export function createApp(db, opts = {}) {
 
   app.use(errorHandler);
   return app;
+}
+
+/**
+ * TRUST_PROXY: a hop count ("1"), "true", or Express's own names ("loopback"). Unset → loopback only.
+ * @param {string | undefined} value
+ * @returns {boolean | number | string}
+ */
+export function trustProxy(value) {
+  if (!value) return 'loopback';
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return /^\d+$/.test(value) ? Number(value) : value;
 }
