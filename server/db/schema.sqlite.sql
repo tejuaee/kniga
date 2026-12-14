@@ -72,6 +72,7 @@ CREATE TABLE IF NOT EXISTS books (
   page_count      INTEGER
 );
 CREATE INDEX IF NOT EXISTS books_title ON books(title COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS books_isbn ON books(isbn);
 
 CREATE TABLE IF NOT EXISTS log_entries (
   id          INTEGER PRIMARY KEY,
@@ -87,7 +88,12 @@ CREATE TABLE IF NOT EXISTS log_entries (
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS log_entries_user ON log_entries(user_id, read_on);
-CREATE INDEX IF NOT EXISTS log_entries_book ON log_entries(book_id);
+-- Week 14 indexes for paging. Feed: the newest entries of the readers you follow (user_id IN … ORDER BY id DESC).
+-- Book page: newest reviews of one book. Front page: newest reviews overall.
+CREATE INDEX IF NOT EXISTS log_entries_user_id ON log_entries(user_id, id);
+DROP INDEX IF EXISTS log_entries_book; -- replaced by log_entries_book_id, which also covers the ORDER BY
+CREATE INDEX IF NOT EXISTS log_entries_book_id ON log_entries(book_id, id);
+CREATE INDEX IF NOT EXISTS log_entries_created ON log_entries(created_at);
 
 CREATE TABLE IF NOT EXISTS tags (
   id   INTEGER PRIMARY KEY,
@@ -109,6 +115,9 @@ CREATE TABLE IF NOT EXISTS user_books (
   updated_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   PRIMARY KEY (user_id, book_id)
 );
+
+-- "N readers" on a book page counts by book; the primary key starts with user_id, so it can't help.
+CREATE INDEX IF NOT EXISTS user_books_book ON user_books(book_id);
 
 CREATE TABLE IF NOT EXISTS favorite_books (
   user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

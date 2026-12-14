@@ -41,6 +41,8 @@ export interface AppOptions {
    * `null` turns it off. Tests pass their own `exchange` so they never call Google.
    */
   google?: GoogleOptions | null;
+  /** Express "trust proxy". `undefined` reads TRUST_PROXY (see config.js); tests pass their own. */
+  trustProxy?: boolean | number | string;
 }
 
 /** What Kniga needs from a Google account. */
