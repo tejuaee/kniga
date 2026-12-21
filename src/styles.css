@@ -3198,13 +3198,15 @@ button.top4__empty:hover {
   font-size: 10px;
 }
 .profile-cover {
-  aspect-ratio: 3 / 1;
-  max-height: 280px;
-  width: 100%;
-  border-radius: var(--r-lg);
+  /* Full-bleed Patron banner: the whole top of the page under the menu, edge to edge,
+     dissolving downwards into the page so the name and stats sit on its fading lower half. */
+  width: 100vw;
+  height: clamp(240px, 38vw, 480px);
+  margin: -40px 0 0 calc(50% - 50vw); /* -40px: up to the menu, over the page's top padding */
   overflow: hidden;
   background: var(--linen);
-  border: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.45) 68%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 38%, rgb(0 0 0 / 0.45) 68%, transparent 100%);
 }
 .profile-cover img {
   width: 100%;
@@ -3212,13 +3214,24 @@ button.top4__empty:hover {
   object-fit: cover;
   display: block;
 }
+.app-main:has(.profile-cover) {
+  overflow-x: clip; /* the banner is 100vw wide, which includes the scrollbar */
+}
+/* Buttons over a bright cover picture get a soft backing so they stay readable. */
+.profile-header--with-cover .btn--ghost {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(6px);
+}
+/* The header rises onto the banner's dissolving edge. */
 .profile-header--with-cover {
+  position: relative;
+  z-index: 1;
+  margin-top: clamp(-140px, -9vw, -72px);
   padding-inline: 24px;
 }
-/* Only the avatar overlaps the cover; the name and stats stay below it. */
 .profile-header--with-cover .profile-header__avatar {
   align-self: flex-start;
-  margin-top: -96px; /* the page gap (36px) + 60px over the cover */
+  margin-top: -36px;
   border: 4px solid var(--bg);
   box-shadow: var(--shadow-soft);
   width: 112px;
@@ -3439,7 +3452,7 @@ button.top4__empty:hover {
     padding-inline: 12px;
   }
   .profile-header--with-cover .profile-header__avatar {
-    margin-top: -84px;
+    margin-top: -24px;
     width: 88px;
     height: 88px;
   }
