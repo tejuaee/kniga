@@ -1,0 +1,32 @@
+name: Bug report
+description: Something in KNIGA doesn't work the way it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Log in as a new user
+        2. Open a book page
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      description: Browser, OS, Node version, and database (SQLite or Postgres).
+      placeholder: Firefox 133, macOS 15, Node 24.1, SQLite
+  - type: textarea
+    id: logs
+    attributes:
+      label: Server log or console output
+      render: shell

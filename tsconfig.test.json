@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": {
+    "noImplicitAny": false
+  },
+  "include": ["server/**/*.js"],
+  "exclude": []
+}

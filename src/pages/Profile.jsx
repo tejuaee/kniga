@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { Link, Navigate, useParams } from 'react-router-dom';
-import { api, ApiError } from '../api';
+import { Link, NavLink, Navigate, useParams } from 'react-router-dom';
+import { api, ApiError, uploadImage } from '../api';
 import { useAuth } from '../auth';
 import { useLog } from '../log-context';
 import { Cover } from '../components/Cover';
@@ -8,9 +8,22 @@ import { Stars } from '../components/Stars';
 import { RatingsChart } from '../components/RatingsChart';
 import { Modal } from '../components/Modal';
 import { BookSearch } from '../components/LogModal';
-import { ChevronIcon, HeartIcon, PencilIcon, PlusIcon, RepeatIcon, ReviewIcon, XIcon } from '../components/Icons';
+import {
+  CameraIcon,
+  ChevronIcon,
+  HeartIcon,
+  PencilIcon,
+  PlusIcon,
+  RepeatIcon,
+  ReviewIcon,
+  XIcon,
+} from '../components/Icons';
 import { formatDate } from './Home';
 import { FollowButton } from '../components/FollowButton';
+import { ProfileLists } from './Lists';
+import { Loading, LoadError } from '../components/States';
+import { ImageEditor } from '../components/ImageEditor';
+import { CriticBadge } from '../components/CriticBadge';
 
 const BIO_MAX = 300;
 
@@ -21,7 +34,7 @@ export function MyProfile() {
 }
 
 /** Letterboxd-style profile: header + stats, Top 4, recent activity, reviews; ratings spread and tags on the side. */
-export function Profile() {
+export function Profile({ tab = 'profile' }) {
   const { username = '' } = useParams();
   const { version, openLog } = useLog();
   const [data, setData] = useState(null);
@@ -31,28 +44,11 @@ export function Profile() {
     setError(null);
     api(`/users/${encodeURIComponent(username)}`)
       .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this profile.'));
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this profile.'));
   }, [username, version]);
 
-  if (error) {
-    return (
-      <div className="page">
-        <div className="empty card-section">
-          <p className="serif-title">{error}</p>
-          <Link to="/" className="section-link">
-            Back home
-          </Link>
-        </div>
-      </div>
-    );
-  }
-  if (!data || data.user.username.toLowerCase() !== username.toLowerCase()) {
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
-  }
+  if (error) return <LoadError error={error} what="profile" />;
+  if (!data || data.user.username.toLowerCase() !== username.toLowerCase()) return <Loading page />;
 
   const { user, isMe, stats } = data;
 
@@ -61,99 +57,124 @@ export function Profile() {
       <ProfileHeader
         data={data}
         onBio={(bio) => setData({ ...data, user: { ...user, bio } })}
+        onPictures={(u) => setData({ ...data, user: { ...user, avatarUrl: u.avatarUrl, coverUrl: u.coverUrl } })}
         onFollow={(r) => setData({ ...data, isFollowing: r.following, stats: { ...stats, followers: r.followers } })}
       />
 
-      <div className="profile__grid">
-        <div className="profile__main">
-          <TopFour key={user.id} initial={data.favorites} isMe={isMe} suggestions={data.recent.map((e) => e.book)} />
+      <nav className="search-tabs profile-tabs" aria-label="Profile sections">
+        <NavLink end to={`/u/${user.username}`} className="search-tabs__tab">
+          Profile
+        </NavLink>
+        <NavLink to={`/u/${user.username}/lists`} className="search-tabs__tab">
+          Lists
+        </NavLink>
+      </nav>
 
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Recent activity</h2>
-              {isMe && (
-                <Link to="/diary" className="section-link">
-                  Diary
-                </Link>
-              )}
-            </div>
-            {data.recent.length ? (
-              <div className="poster-row">
-                {data.recent.map((e) => (
-                  <ActivityPoster key={e.id} entry={e} />
-                ))}
-              </div>
-            ) : (
-              <Empty
-                isMe={isMe}
-                me="Books you log show up here."
-                other={`${user.username} hasn't logged anything yet.`}
-              >
+      {tab === 'lists' ? (
+        <ProfileLists username={user.username} isMe={isMe} />
+      ) : (
+        <div className="profile__grid">
+          <div className="profile__main">
+            <TopFour key={user.id} initial={data.favorites} isMe={isMe} suggestions={data.recent.map((e) => e.book)} />
+
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Recent activity</h2>
                 {isMe && (
-                  <button className="btn btn--secondary btn--sm" onClick={() => openLog()}>
-                    Log a book
-                  </button>
+                  <Link to="/diary" className="section-link">
+                    Diary
+                  </Link>
                 )}
-              </Empty>
-            )}
-          </section>
-
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Recent reviews</h2>
-              <span className="muted small">
-                {stats.reviews} {stats.reviews === 1 ? 'review' : 'reviews'}
-              </span>
-            </div>
-            {data.reviews.length ? (
-              <ul className="review-list">
-                {data.reviews.map((e) => (
-                  <ReviewItem key={e.id} entry={e} by={user.username} />
-                ))}
-              </ul>
-            ) : (
-              <Empty isMe={isMe} me="Write a review when you log a book and it lands here." other="No reviews yet." />
-            )}
-          </section>
-        </div>
-
-        <aside className="profile__side">
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Ratings</h2>
-            </div>
-            <RatingsChart counts={data.ratings} />
-          </section>
-
-          <section>
-            <div className="profile-head">
-              <h2 className="section-title">Tags</h2>
-            </div>
-            {data.tags.length ? (
-              <div className="tag-cloud">
-                {data.tags.map((t, i) => (
-                  <span
-                    key={t.name}
-                    className={`tag tag--tone${i % 3}`}
-                    title={`Used ${t.count} ${t.count === 1 ? 'time' : 'times'}`}
-                  >
-                    {t.name} <span className="tag__count">{t.count}</span>
-                  </span>
-                ))}
               </div>
-            ) : (
-              <p className="muted small">No tags yet.</p>
-            )}
-          </section>
-        </aside>
-      </div>
+              {data.recent.length ? (
+                <div className="poster-row">
+                  {data.recent.map((e) => (
+                    <ActivityPoster key={e.id} entry={e} />
+                  ))}
+                </div>
+              ) : (
+                <Empty
+                  isMe={isMe}
+                  me="Books you log show up here."
+                  other={`${user.username} hasn't logged anything yet.`}
+                >
+                  {isMe && (
+                    <button className="btn btn--secondary btn--sm" onClick={() => openLog()}>
+                      Log a book
+                    </button>
+                  )}
+                </Empty>
+              )}
+            </section>
+
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Recent reviews</h2>
+                <span className="muted small">
+                  {stats.reviews} {stats.reviews === 1 ? 'review' : 'reviews'}
+                </span>
+              </div>
+              {data.reviews.length ? (
+                <ul className="review-list">
+                  {data.reviews.map((e) => (
+                    <ReviewItem key={e.id} entry={e} by={user.username} />
+                  ))}
+                </ul>
+              ) : (
+                <Empty isMe={isMe} me="Write a review when you log a book and it lands here." other="No reviews yet." />
+              )}
+            </section>
+          </div>
+
+          <aside className="profile__side">
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Ratings</h2>
+              </div>
+              <RatingsChart counts={data.ratings} />
+            </section>
+
+            <section>
+              <div className="profile-head">
+                <h2 className="section-title">Tags</h2>
+              </div>
+              {data.tags.length ? (
+                <div className="tag-cloud">
+                  {data.tags.map((t, i) => (
+                    <span
+                      key={t.name}
+                      className={`tag tag--tone${i % 3}`}
+                      title={`Used ${t.count} ${t.count === 1 ? 'time' : 'times'}`}
+                    >
+                      {t.name} <span className="tag__count">{t.count}</span>
+                    </span>
+                  ))}
+                </div>
+              ) : (
+                <p className="muted small">No tags yet.</p>
+              )}
+            </section>
+          </aside>
+        </div>
+      )}
     </div>
   );
 }
 
 // ---------- header
-function ProfileHeader({ data, onBio, onFollow }) {
+/**
+ * What to tell the reader when a picture can't be saved.
+ * @param {unknown} e
+ */
+function pictureError(e) {
+  if (!(e instanceof ApiError)) return 'Could not reach Kniga. Check your connection.';
+  return e.fields.image ?? e.message;
+}
+
+function ProfileHeader({ data, onBio, onFollow, onPictures }) {
   const { user, isMe, isFollowing, stats } = data;
+  const { refresh } = useAuth();
+  const [picture, setPicture] = useState(/** @type {null | 'avatar' | 'cover' | 'patron'} */ (null));
   const [editing, setEditing] = useState(false);
   const [bio, setBio] = useState(user.bio);
   const [err, setErr] = useState(null);
@@ -180,90 +201,180 @@ function ProfileHeader({ data, onBio, onFollow }) {
     { n: stats.thisYear, label: 'This year' },
     { n: stats.reviews, label: stats.reviews === 1 ? 'Review' : 'Reviews' },
     { n: stats.wantToRead, label: 'Want to read' },
-    { n: stats.followers, label: stats.followers === 1 ? 'Follower' : 'Followers', to: `/u/${user.username}/followers` },
+    {
+      n: stats.followers,
+      label: stats.followers === 1 ? 'Follower' : 'Followers',
+      to: `/u/${user.username}/followers`,
+    },
     { n: stats.following, label: 'Following', to: `/u/${user.username}/following` },
   ];
 
-  return (
-    <section className="profile-header">
-      <div className="profile-header__avatar" aria-hidden="true">
-        {user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.username[0].toUpperCase()}
-      </div>
+  /** @param {'avatar' | 'cover'} kind */
+  const savePicture = (kind) => async (/** @type {Blob} */ blob) => {
+    try {
+      const r = await uploadImage(`/account/${kind}`, blob);
+      onPictures(r.user);
+      refresh().catch(() => {}); // the nav shows your avatar too
+    } catch (e) {
+      throw new Error(pictureError(e));
+    }
+  };
+  /** @param {'avatar' | 'cover'} kind */
+  const removePicture = (kind) => async () => {
+    try {
+      const r = await api(`/account/${kind}`, 'DELETE');
+      onPictures(r.user);
+      refresh().catch(() => {});
+    } catch (e) {
+      throw new Error(pictureError(e));
+    }
+  };
 
-      <div className="profile-header__who">
-        <div className="profile-header__name">
-          <h1 className="serif-title serif-title--xl">{user.username}</h1>
-          {user.role === 'critic' && <span className="badge">Critic</span>}
-          {!isMe && <FollowButton username={user.username} following={isFollowing} onChange={onFollow} />}
-          {isMe && !editing && (
-            <button
-              className="btn btn--ghost btn--sm"
-              onClick={() => {
-                setBio(user.bio);
-                setEditing(true);
-              }}
-            >
-              <PencilIcon size={14} /> Edit profile
-            </button>
+  const avatar = user.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user.username[0].toUpperCase();
+
+  return (
+    <>
+      {user.coverUrl && (
+        <div className="profile-cover">
+          <img src={user.coverUrl} alt="" />
+        </div>
+      )}
+      <section className={`profile-header${user.coverUrl ? ' profile-header--with-cover' : ''}`}>
+        {isMe ? (
+          <button
+            type="button"
+            className="profile-header__avatar profile-header__avatar--edit"
+            onClick={() => setPicture('avatar')}
+            aria-label={user.avatarUrl ? 'Change profile photo' : 'Add a profile photo'}
+          >
+            {avatar}
+            <span className="profile-header__avatar-hint" aria-hidden="true">
+              <CameraIcon size={20} />
+              {user.avatarUrl ? 'Change' : 'Add photo'}
+            </span>
+          </button>
+        ) : (
+          <div className="profile-header__avatar" aria-hidden="true">
+            {avatar}
+          </div>
+        )}
+
+        <div className="profile-header__who">
+          <div className="profile-header__name">
+            <h1 className="serif-title serif-title--xl">{user.username}</h1>
+            <CriticBadge user={user} />
+            {user.patron && <span className="badge badge--patron">Patron</span>}
+            {!isMe && <FollowButton username={user.username} following={isFollowing} onChange={onFollow} />}
+            {isMe && !editing && (
+              <button
+                className="btn btn--ghost btn--sm"
+                onClick={() => {
+                  setBio(user.bio);
+                  setEditing(true);
+                }}
+              >
+                <PencilIcon size={14} /> Edit profile
+              </button>
+            )}
+            {isMe && !editing && (
+              <button className="btn btn--ghost btn--sm" onClick={() => setPicture(user.patron ? 'cover' : 'patron')}>
+                <CameraIcon size={14} /> {user.coverUrl ? 'Change cover' : 'Add cover'}
+                <span className="badge badge--patron">Patron</span>
+              </button>
+            )}
+          </div>
+
+          {editing ? (
+            <form className="bio-form" onSubmit={save}>
+              <label htmlFor="bio" className="mini-label">
+                Bio
+              </label>
+              <textarea
+                id="bio"
+                className="input textarea textarea--short"
+                value={bio}
+                maxLength={BIO_MAX}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="A line about what you read"
+                aria-invalid={Boolean(err)}
+                autoFocus
+              />
+              <div className="bio-form__row">
+                <span className="muted small">
+                  {bio.length}/{BIO_MAX}
+                </span>
+                {err && <p className="field-error">{err}</p>}
+                <span className="bio-form__actions">
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(false)}>
+                    Cancel
+                  </button>
+                  <button className="btn btn--primary btn--sm" disabled={saving}>
+                    {saving ? 'Saving…' : 'Save'}
+                  </button>
+                </span>
+              </div>
+            </form>
+          ) : (
+            <p className="profile-header__bio">
+              {user.bio || (
+                <span className="muted">{isMe ? 'Add a bio so people know what you read.' : 'Reading on Kniga.'}</span>
+              )}
+            </p>
           )}
+          <p className="muted small">Member since {joined}</p>
         </div>
 
-        {editing ? (
-          <form className="bio-form" onSubmit={save}>
-            <label htmlFor="bio" className="mini-label">
-              Bio
-            </label>
-            <textarea
-              id="bio"
-              className="input textarea textarea--short"
-              value={bio}
-              maxLength={BIO_MAX}
-              onChange={(e) => setBio(e.target.value)}
-              placeholder="A line about what you read"
-              aria-invalid={Boolean(err)}
-              autoFocus
-            />
-            <div className="bio-form__row">
-              <span className="muted small">
-                {bio.length}/{BIO_MAX}
-              </span>
-              {err && <p className="field-error">{err}</p>}
-              <span className="bio-form__actions">
-                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setEditing(false)}>
-                  Cancel
-                </button>
-                <button className="btn btn--primary btn--sm" disabled={saving}>
-                  {saving ? 'Saving…' : 'Save'}
-                </button>
-              </span>
-            </div>
-          </form>
-        ) : (
-          <p className="profile-header__bio">
-            {user.bio || (
-              <span className="muted">{isMe ? 'Add a bio so people know what you read.' : 'Reading on Kniga.'}</span>
-            )}
-          </p>
-        )}
-        <p className="muted small">Member since {joined}</p>
-      </div>
+        <dl className="profile-stats">
+          {statItems.map((s) =>
+            s.to ? (
+              <Link key={s.label} to={s.to} className="profile-stats__link">
+                <dd>{s.n}</dd>
+                <dt>{s.label}</dt>
+              </Link>
+            ) : (
+              <div key={s.label}>
+                <dd>{s.n}</dd>
+                <dt>{s.label}</dt>
+              </div>
+            ),
+          )}
+        </dl>
+      </section>
 
-      <dl className="profile-stats">
-        {statItems.map((s) =>
-          s.to ? (
-            <Link key={s.label} to={s.to} className="profile-stats__link">
-              <dd>{s.n}</dd>
-              <dt>{s.label}</dt>
-            </Link>
-          ) : (
-            <div key={s.label}>
-              <dd>{s.n}</dd>
-              <dt>{s.label}</dt>
-            </div>
-          ),
-        )}
-      </dl>
-    </section>
+      {(picture === 'avatar' || picture === 'cover') && (
+        <ImageEditor
+          kind={picture}
+          user={user}
+          onSave={savePicture(picture)}
+          onRemove={(picture === 'avatar' ? user.avatarUrl : user.coverUrl) ? removePicture(picture) : null}
+          onClose={() => setPicture(null)}
+        />
+      )}
+      {picture === 'patron' && <PatronNotice onClose={() => setPicture(null)} />}
+    </>
+  );
+}
+
+/** Covers are a Patron perk: explain that to readers who aren't Patrons yet. */
+function PatronNotice({ onClose }) {
+  return (
+    <Modal onClose={onClose} labelledBy="patron-title" small>
+      <div className="patron-notice">
+        <span className="badge badge--patron">Patron</span>
+        <h2 id="patron-title" className="serif-title">
+          Profile covers are for Patrons
+        </h2>
+        <p className="muted">
+          Patrons support Kniga and can put a wide picture across the top of their profile. Everyone can change their
+          profile photo. To become a Patron, ask a Kniga admin.
+        </p>
+        <div className="image-editor__foot">
+          <button type="button" className="btn btn--primary btn--sm" onClick={onClose}>
+            Got it
+          </button>
+        </div>
+      </div>
+    </Modal>
   );
 }
 
@@ -502,6 +613,9 @@ function ReviewItem({ entry: e, by }) {
   );
 }
 
+/**
+ * @param {{ isMe: boolean, me: string, other: string, children?: import('react').ReactNode }} props
+ */
 function Empty({ isMe, me, other, children }) {
   return (
     <div className="profile-empty">

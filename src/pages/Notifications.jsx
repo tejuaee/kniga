@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { Avatar } from '../components/Avatar';
 import { timeAgo } from '../time';
+import { Loading } from '../components/States';
 
 /** Tells the bell in the nav bar that everything has been read. */
 export const NOTIFICATIONS_READ = 'kniga:notifications-read';
 
-/** `/notifications`: follows, likes and comments. Opening the page marks them all read. */
+/** `/notifications`: follows, and likes and comments on reviews and lists. Opening the page marks them all read. */
 export function Notifications() {
   const [list, setList] = useState(null);
   const [error, setError] = useState(false);
@@ -34,11 +35,14 @@ export function Notifications() {
       {error ? (
         <p className="hint">Couldn't load notifications. Refresh to try again.</p>
       ) : list === null ? (
-        <p className="hint">Loading…</p>
+        <Loading />
       ) : list.length === 0 ? (
         <div className="empty card-section">
           <p className="serif-title">Nothing yet</p>
-          <p className="muted">When someone follows you, or likes or comments on your reviews, you'll see it here.</p>
+          <p className="muted">
+            When someone follows you, likes or comments on your reviews and lists, or decides on your critic request,
+            you'll see it here.
+          </p>
         </div>
       ) : (
         <section className="card-section">
@@ -54,15 +58,35 @@ export function Notifications() {
                       <strong>{n.actor.username}</strong>
                     </Link>{' '}
                     {n.type === 'follow' && 'started following you'}
-                    {n.type === 'like' && (
+                    {n.type === 'critic_approved' && (
+                      <>
+                        approved your <Link to="/critic">critic request</Link>. You're now a verified critic.
+                      </>
+                    )}
+                    {n.type === 'critic_rejected' && (
+                      <>
+                        reviewed your <Link to="/critic">critic request</Link> and couldn't approve it this time.
+                      </>
+                    )}
+                    {n.type === 'like' && n.entry && (
                       <>
                         liked your review of <Link to={`/entry/${n.entry.id}`}>{n.entry.bookTitle}</Link>
                       </>
                     )}
-                    {n.type === 'comment' && (
+                    {n.type === 'like' && n.list && (
+                      <>
+                        liked your list <Link to={`/list/${n.list.id}`}>{n.list.title}</Link>
+                      </>
+                    )}
+                    {n.type === 'comment' && n.entry && (
                       <>
                         commented on your review of{' '}
                         <Link to={`/entry/${n.entry.id}#comments`}>{n.entry.bookTitle}</Link>
+                      </>
+                    )}
+                    {n.type === 'comment' && n.list && (
+                      <>
+                        commented on your list <Link to={`/list/${n.list.id}#comments`}>{n.list.title}</Link>
                       </>
                     )}
                   </p>

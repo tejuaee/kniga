@@ -4,6 +4,7 @@ import { api } from '../api';
 import { Cover } from '../components/Cover';
 import { SearchIcon } from '../components/Icons';
 import { ReaderList, setFollowing } from '../components/ReaderList';
+import { EmptyState, Loading } from '../components/States';
 
 const TABS = [
   { id: 'books', label: 'Books', placeholder: 'Title, author or ISBN' },
@@ -20,6 +21,7 @@ export function Search() {
   const tab = params.get('type') === 'readers' ? 'readers' : 'books';
   const [q, setQ] = useState(urlQ);
   const [results, setResults] = useState(null);
+  const [loadingMore, setLoadingMore] = useState(false);
   const inputRef = useRef(null);
 
   // Nav search submits a new ?q= while this page is open. Keep in-progress spaces while typing.
@@ -49,13 +51,15 @@ export function Search() {
           r = {
             tab,
             books: b.results,
+            page: 1,
+            hasMore: b.hasMore,
             note:
               b.warning ??
               (b.source === 'openlibrary' && b.results.length ? 'Not in Kniga yet — found on Open Library.' : null),
           };
         } else {
           const m = await api(`/users?q=${enc}`);
-          r = { tab, readers: m.results, note: null };
+          r = { tab, readers: m.results, page: 1, hasMore: m.hasMore, note: null };
         }
       } catch {
         r =
@@ -71,6 +75,26 @@ export function Search() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q, tab]);
+
+  // Next page of the same search, added below what's shown.
+  const more = async () => {
+    const enc = encodeURIComponent(q.trim());
+    const page = results.page + 1;
+    setLoadingMore(true);
+    try {
+      if (results.tab === 'books') {
+        const b = await api(`/books/search?q=${enc}&page=${page}`);
+        setResults({ ...results, books: [...results.books, ...b.results], page, hasMore: b.hasMore });
+      } else {
+        const m = await api(`/users?q=${enc}&page=${page}`);
+        setResults({ ...results, readers: [...results.readers, ...m.results], page, hasMore: m.hasMore });
+      }
+    } catch {
+      setResults({ ...results, note: "Couldn't load more results. Try again." });
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const active = TABS.find((t) => t.id === tab);
   const count = results ? (results.tab === 'books' ? results.books.length : results.readers.length) : 0;
@@ -112,10 +136,16 @@ export function Search() {
           />
         </label>
 
-        {q.trim().length < 2 ? (
-          <p className="hint">Type at least two characters.</p>
+        {q.trim().length === 0 ? (
+          <EmptyState title={tab === 'books' ? 'Look up any book' : 'Find other readers'}>
+            {tab === 'books'
+              ? "Search by title, author or ISBN. If a book isn't in Kniga yet, we'll look for it on Open Library and add it."
+              : 'Search by username, then follow readers to see their logs and reviews on your home page.'}
+          </EmptyState>
+        ) : q.trim().length < 2 ? (
+          <p className="hint">Keep typing — at least two characters.</p>
         ) : !results ? (
-          <p className="hint">Searching…</p>
+          <Loading label="Searching…" />
         ) : (
           <>
             {results.note && <p className="hint">{results.note}</p>}
@@ -129,6 +159,13 @@ export function Search() {
                     ? "Try a different spelling, an author's surname, or an ISBN."
                     : 'Check the spelling of the username.'}
                 </p>
+                <button
+                  type="button"
+                  className="btn btn--secondary"
+                  onClick={() => writeUrl(q.trim(), tab === 'books' ? 'readers' : 'books')}
+                >
+                  Search {tab === 'books' ? 'readers' : 'books'} instead
+                </button>
               </div>
             )}
 
@@ -158,6 +195,14 @@ export function Search() {
                   onFollowChange={(u, f) => setResults({ ...results, readers: setFollowing(results.readers, u, f) })}
                 />
               </section>
+            )}
+
+            {results.hasMore && (
+              <div className="feed__more">
+                <button className="btn btn--secondary" onClick={more} disabled={loadingMore}>
+                  {loadingMore ? 'Loading…' : 'Show more'}
+                </button>
+              </div>
             )}
           </>
         )}

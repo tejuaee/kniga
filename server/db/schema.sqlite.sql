@@ -10,6 +10,10 @@
 --   favorite_books                           – profile page Top 4
 --   follows                                  – follow / unfollow other readers (week 12)
 --   likes, comments, notifications           – likes + comments on reviews (lists later), notifications (week 12)
+--   users.cover_url / is_patron, user_images – profile photo and Patron cover picture (week 14)
+--
+-- Columns added to a table after it first shipped are also added by the migration in db/sqlite.js,
+-- because CREATE TABLE IF NOT EXISTS leaves an existing table alone.
 
 CREATE TABLE IF NOT EXISTS users (
   id                INTEGER PRIMARY KEY,
@@ -20,7 +24,9 @@ CREATE TABLE IF NOT EXISTS users (
   avatar_url        TEXT,
   role              TEXT NOT NULL DEFAULT 'reader' CHECK (role IN ('reader', 'critic', 'admin')),
   email_verified_at TEXT,
-  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+  created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  cover_url         TEXT,
+  is_patron         INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -37,6 +43,23 @@ CREATE TABLE IF NOT EXISTS email_verifications (
   expires_at TEXT NOT NULL
 );
 
+-- Password reset links: single-use, expire after an hour. Only the hash of the token is stored.
+CREATE TABLE IF NOT EXISTS password_resets (
+  token_hash TEXT PRIMARY KEY,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+
+-- Sign-in with an outside account (Google). provider_user_id is the provider's stable id ("sub"), never the email.
+CREATE TABLE IF NOT EXISTS oauth_accounts (
+  provider         TEXT NOT NULL,
+  provider_user_id TEXT NOT NULL,
+  user_id          INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  created_at       TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (provider, provider_user_id),
+  UNIQUE (user_id, provider)
+);
+
 CREATE TABLE IF NOT EXISTS books (
   id              INTEGER PRIMARY KEY,
   title           TEXT NOT NULL,
@@ -49,6 +72,7 @@ CREATE TABLE IF NOT EXISTS books (
   page_count      INTEGER
 );
 CREATE INDEX IF NOT EXISTS books_title ON books(title COLLATE NOCASE);
+CREATE INDEX IF NOT EXISTS books_isbn ON books(isbn);
 
 CREATE TABLE IF NOT EXISTS log_entries (
   id          INTEGER PRIMARY KEY,
@@ -64,7 +88,12 @@ CREATE TABLE IF NOT EXISTS log_entries (
   updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS log_entries_user ON log_entries(user_id, read_on);
-CREATE INDEX IF NOT EXISTS log_entries_book ON log_entries(book_id);
+-- Week 14 indexes for paging. Feed: the newest entries of the readers you follow (user_id IN … ORDER BY id DESC).
+-- Book page: newest reviews of one book. Front page: newest reviews overall.
+CREATE INDEX IF NOT EXISTS log_entries_user_id ON log_entries(user_id, id);
+DROP INDEX IF EXISTS log_entries_book; -- replaced by log_entries_book_id, which also covers the ORDER BY
+CREATE INDEX IF NOT EXISTS log_entries_book_id ON log_entries(book_id, id);
+CREATE INDEX IF NOT EXISTS log_entries_created ON log_entries(created_at);
 
 CREATE TABLE IF NOT EXISTS tags (
   id   INTEGER PRIMARY KEY,
@@ -87,6 +116,9 @@ CREATE TABLE IF NOT EXISTS user_books (
   PRIMARY KEY (user_id, book_id)
 );
 
+-- "N readers" on a book page counts by book; the primary key starts with user_id, so it can't help.
+CREATE INDEX IF NOT EXISTS user_books_book ON user_books(book_id);
+
 CREATE TABLE IF NOT EXISTS favorite_books (
   user_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   position INTEGER NOT NULL CHECK (position BETWEEN 1 AND 4),
@@ -105,7 +137,7 @@ CREATE TABLE IF NOT EXISTS follows (
 );
 CREATE INDEX IF NOT EXISTS follows_followee ON follows(followee_id);
 
--- Likes and comments. target_type says what is liked/commented: 'entry' (a log / review) now, 'list' later.
+-- Likes and comments. target_type says what is liked/commented: 'entry' (a log / review) or 'list'.
 CREATE TABLE IF NOT EXISTS likes (
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   target_type TEXT NOT NULL CHECK (target_type IN ('entry', 'list')),
@@ -135,12 +167,13 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 CREATE INDEX IF NOT EXISTS comments_target ON comments(target_type, target_id, id);
 
--- Notifications: user_id is who gets it, actor_id is who did it. type: 'follow' | 'like' | 'comment'.
+-- Notifications: user_id is who gets it, actor_id is who did it.
+-- critic_approved / critic_rejected: an admin decided on the reader's critic request (actor = the admin).
 CREATE TABLE IF NOT EXISTS notifications (
   id          INTEGER PRIMARY KEY,
   user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   actor_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  type        TEXT NOT NULL CHECK (type IN ('follow', 'like', 'comment')),
+  type        TEXT NOT NULL CHECK (type IN ('follow', 'like', 'comment', 'critic_approved', 'critic_rejected')),
   target_type TEXT,
   target_id   INTEGER,
   comment_id  INTEGER REFERENCES comments(id) ON DELETE CASCADE,
@@ -148,3 +181,51 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 CREATE INDEX IF NOT EXISTS notifications_user ON notifications(user_id, id);
+
+-- Lists: a reader's named, ordered collection of books. is_public = 0 hides it from everyone but the owner.
+CREATE TABLE IF NOT EXISTS lists (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title       TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  is_public   INTEGER NOT NULL DEFAULT 1,
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  updated_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+CREATE INDEX IF NOT EXISTS lists_user ON lists(user_id);
+
+-- One row per book in a list. position = 1, 2, 3 … (the list's order).
+CREATE TABLE IF NOT EXISTS list_items (
+  list_id  INTEGER NOT NULL REFERENCES lists(id) ON DELETE CASCADE,
+  book_id  INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+  position INTEGER NOT NULL,
+  added_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  PRIMARY KEY (list_id, book_id)
+);
+CREATE INDEX IF NOT EXISTS list_items_order ON list_items(list_id, position);
+
+-- Requests to be verified as a critic. links is a JSON array of URLs to the reader's published reviews.
+-- An admin sets status to 'approved' (and users.role to 'critic') or 'rejected'. One pending request per reader.
+CREATE TABLE IF NOT EXISTS critic_requests (
+  id          INTEGER PRIMARY KEY,
+  user_id     INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  links       TEXT NOT NULL,
+  note        TEXT NOT NULL,
+  status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'approved', 'rejected')),
+  created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  reviewed_at TEXT
+);
+CREATE INDEX IF NOT EXISTS critic_requests_user ON critic_requests(user_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS critic_requests_one_pending ON critic_requests(user_id) WHERE status = 'pending';
+
+-- Uploaded pictures: a reader's profile photo and (Patrons only) profile cover, one of each.
+-- Kept in the database so they survive restarts on hosts without a disk. users.avatar_url / cover_url
+-- point at /api/images/<user_id>/<kind>?v=<updated_at>.
+CREATE TABLE IF NOT EXISTS user_images (
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind       TEXT NOT NULL CHECK (kind IN ('avatar', 'cover')),
+  mime       TEXT NOT NULL,
+  data       BLOB NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (user_id, kind)
+);

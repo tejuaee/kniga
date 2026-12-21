@@ -2,3 +2,6 @@
 # not app code — keep it out of GitHub's language stats.
 design/** linguist-documentation
 design/profile-mockup/vendor/** linguist-vendored
+
+# The knowledge graph (graphify) is generated output; keep it out of language stats and collapse it in diffs.
+graphify-out/** linguist-generated

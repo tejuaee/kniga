@@ -1,8 +1,9 @@
+/** @import { Db, Queries, Row, PublicUser, SqlParam } from './types.js' */
 import { Router } from 'express';
-import { now, escapeLike } from './db/index.js';
-import { HttpError, h } from './http.js';
+import { now, escapeLike, count } from './db/index.js';
+import { HttpError, h, isId } from './http.js';
 import { requireAuth, currentUser } from './auth.js';
-import { toBook } from './books.js';
+import { toBook, pageParam, SEARCH_PAGE } from './books.js';
 import { listEntries } from './logs.js';
 import { notify, unnotify } from './social.js';
 
@@ -10,6 +11,10 @@ export const BIO_MAX = 300;
 const TOP = 4;
 const LIST_LIMIT = 100;
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function favorites(db, userId) {
   const rows = await db.all(
     `SELECT f.position, b.* FROM favorite_books f JOIN books b ON b.id = f.book_id
@@ -24,6 +29,8 @@ async function favorites(db, userId) {
 /**
  * Ratings histogram: one bar per half-star step (½ … 5). Each book counts once, using the
  * reader's active rating — the one on their most recent rated entry (same rule as book averages).
+ * @param {Db} db
+ * @param {number} userId
  */
 async function ratingCounts(db, userId) {
   const rows = await db.all(
@@ -40,8 +47,13 @@ async function ratingCounts(db, userId) {
   return counts;
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function stats(db, userId) {
-  const n = async (sql, ...params) => (await db.get(sql, params)).n;
+  /** @type {(sql: string, ...params: SqlParam[]) => Promise<number>} */
+  const n = (sql, ...params) => count(db, sql, params);
   const year = String(new Date().getUTCFullYear());
   return {
     books: await n('SELECT COUNT(*) AS n FROM user_books WHERE user_id = ? AND is_read = 1', userId),
@@ -59,10 +71,18 @@ async function stats(db, userId) {
   };
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function followerCount(db, userId) {
-  return (await db.get('SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?', [userId])).n;
+  return count(db, 'SELECT COUNT(*) AS n FROM follows WHERE followee_id = ?', [userId]);
 }
 
+/**
+ * @param {Db} db
+ * @param {number} userId
+ */
 async function tags(db, userId) {
   return db.all(
     `SELECT t.name, COUNT(*) AS count FROM entry_tags et
@@ -75,6 +95,10 @@ async function tags(db, userId) {
 /**
  * A list of readers as small cards: { username, bio, avatarUrl, role, books, isFollowing }.
  * `isFollowing` is whether the viewer follows them. `from` is the FROM/WHERE/ORDER part of the query.
+ * @param {Db} db
+ * @param {number | undefined} viewerId
+ * @param {string} from
+ * @param {SqlParam[]} params
  */
 async function readerCards(db, viewerId, from, params) {
   const rows = await db.all(
@@ -94,15 +118,23 @@ async function readerCards(db, viewerId, from, params) {
   }));
 }
 
+/**
+ * @param {Db} db
+ * @param {string | string[]} username  a route param (Express 5 types allow an array)
+ */
 async function findUser(db, username) {
   const row = await db.get(
-    'SELECT id, username, bio, avatar_url, role, created_at FROM users WHERE lower(username) = lower(?)',
+    `SELECT id, username, bio, avatar_url, cover_url, is_patron, role, created_at FROM users
+     WHERE lower(username) = lower(?)`,
     [String(username)],
   );
   if (!row) throw new HttpError(404, 'No reader with that username.');
   return row;
 }
 
+/**
+ * @param {Db} db
+ */
 export function usersRouter(db) {
   const r = Router();
   r.use(requireAuth);
@@ -128,7 +160,7 @@ export function usersRouter(db) {
     h(async (req, res) => {
       const user = currentUser(res);
       const ids = req.body?.bookIds;
-      if (!Array.isArray(ids) || ids.length !== TOP || !ids.every((x) => x === null || Number.isInteger(x)))
+      if (!Array.isArray(ids) || ids.length !== TOP || !ids.every((x) => x === null || isId(x)))
         throw new HttpError(400, `Send exactly ${TOP} slots, each a book id or null.`);
       const chosen = ids.filter((x) => x !== null);
       if (new Set(chosen).size !== chosen.length) throw new HttpError(400, 'A book can only be in your Top 4 once.');
@@ -140,21 +172,26 @@ export function usersRouter(db) {
         await tx.run('DELETE FROM favorite_books WHERE user_id = ?', [user.id]);
         for (const [i, id] of ids.entries()) {
           if (id !== null)
-            await tx.run('INSERT INTO favorite_books (user_id, position, book_id) VALUES (?, ?, ?)', [user.id, i + 1, id]);
+            await tx.run('INSERT INTO favorite_books (user_id, position, book_id) VALUES (?, ?, ?)', [
+              user.id,
+              i + 1,
+              id,
+            ]);
         }
       });
       res.json({ favorites: await favorites(db, user.id) });
     }),
   );
 
-  // Reader search: username match, names that start with the query first
+  // Reader search: username match, names that start with the query first. SEARCH_PAGE at a time (?page=).
   r.get(
     '/',
     h(async (req, res) => {
       const q = String(req.query.q ?? '')
         .trim()
         .slice(0, 50);
-      if (q.length < 2) return void res.json({ results: [] });
+      const page = pageParam(req.query.page);
+      if (q.length < 2) return void res.json({ results: [], hasMore: false });
       const esc = escapeLike(q);
       const results = await readerCards(
         db,
@@ -162,10 +199,10 @@ export function usersRouter(db) {
         `FROM users u
          WHERE lower(u.username) LIKE lower(?) ESCAPE '\\'
          ORDER BY (lower(u.username) LIKE lower(?) ESCAPE '\\') DESC, length(u.username), u.username
-         LIMIT 20`,
+         LIMIT ${SEARCH_PAGE + 1} OFFSET ${(page - 1) * SEARCH_PAGE}`,
         [`%${esc}%`, `${esc}%`],
       );
-      res.json({ results });
+      res.json({ results: results.slice(0, SEARCH_PAGE), hasMore: results.length > SEARCH_PAGE });
     }),
   );
 
@@ -181,6 +218,8 @@ export function usersRouter(db) {
           username: row.username,
           bio: row.bio,
           avatarUrl: row.avatar_url,
+          coverUrl: row.is_patron ? row.cover_url : null,
+          patron: Boolean(row.is_patron),
           role: row.role,
           createdAt: row.created_at,
         },

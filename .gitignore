@@ -7,3 +7,22 @@ data/
 *.db-shm
 .env
 .DS_Store
+
+# build and test output
+coverage/
+*.tsbuildinfo
+.vite/
+
+# logs
+*.log
+npm-debug.log*
+logs/
+
+# local editor and environment files
+.env.*
+!.env.example
+.idea/
+*.swp
+
+# local data dumps hold user data
+supabase/seed.sql

@@ -4,6 +4,7 @@ import { ApiError } from '../api';
 import { useAuth } from '../auth';
 import { AuthLayout } from '../components/AuthLayout';
 import { PasswordField, TextField } from '../components/Fields';
+import { GoogleButton } from '../components/GoogleButton';
 
 export function Signup() {
   const { register } = useAuth();
@@ -68,6 +69,7 @@ export function Signup() {
         <button className="btn btn--primary btn--block" disabled={busy}>
           {busy ? 'Creating account…' : 'Create account'}
         </button>
+        <GoogleButton />
         <p className="auth-form__switch">
           Already have an account? <Link to="/login">Log in</Link>
         </p>

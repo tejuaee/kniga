@@ -4,19 +4,41 @@ import { useAuth } from '../auth';
 import { useLog } from '../log-context';
 import { api } from '../api';
 import { Logo } from './Logo';
-import { BellIcon, PlusIcon, SearchIcon } from './Icons';
+import { BellIcon, MenuIcon, PlusIcon, SearchIcon, XIcon } from './Icons';
 import { NOTIFICATIONS_READ } from '../pages/Notifications';
 
 export function Nav() {
   const { user, logout } = useAuth();
   const { openLog } = useLog();
   const navigate = useNavigate();
+  const location = useLocation();
   const [menu, setMenu] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+
+  // Close the menus when the page changes.
+  useEffect(() => {
+    setDrawer(false);
+    setMenu(false);
+  }, [location.pathname, location.search]);
+
+  const signOut = async () => {
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <>
-      <header className="nav">
+      <header className={`nav${drawer ? ' nav--open' : ''}`}>
         <div className="nav__left">
+          <button
+            className="icon-btn nav__burger"
+            onClick={() => setDrawer(!drawer)}
+            aria-expanded={drawer}
+            aria-controls="nav-drawer"
+            aria-label={drawer ? 'Close menu' : 'Open menu'}
+          >
+            {drawer ? <XIcon size={22} /> : <MenuIcon />}
+          </button>
           <Logo />
           <nav className="nav__links">
             <NavLink to="/" end>
@@ -29,12 +51,18 @@ export function Nav() {
         <div className="nav__right">
           <NavSearch />
           <NotificationBell />
-          <button className="btn btn--primary btn--sm" onClick={() => openLog()}>
-            <PlusIcon /> Log
+          <button className="btn btn--primary btn--sm nav__log" onClick={() => openLog()} aria-label="Log a book">
+            <PlusIcon /> <span className="nav__log-text">Log</span>
           </button>
           <div className="user-menu">
-            <button className="avatar" onClick={() => setMenu(!menu)} aria-haspopup="menu" aria-expanded={menu}>
-              {user?.username[0].toUpperCase()}
+            <button
+              className="avatar"
+              onClick={() => setMenu(!menu)}
+              aria-haspopup="menu"
+              aria-expanded={menu}
+              aria-label="Your account"
+            >
+              {user?.avatarUrl ? <img src={user.avatarUrl} alt="" /> : user?.username[0].toUpperCase()}
             </button>
             {menu && (
               <div className="user-menu__pop" role="menu" onMouseLeave={() => setMenu(false)}>
@@ -45,20 +73,45 @@ export function Nav() {
                 <NavLink to="/diary" role="menuitem" onClick={() => setMenu(false)}>
                   Diary
                 </NavLink>
-                <button
-                  role="menuitem"
-                  onClick={async () => {
-                    await logout();
-                    navigate('/login');
-                  }}
-                >
+                <NavLink to="/settings" role="menuitem" onClick={() => setMenu(false)}>
+                  Settings
+                </NavLink>
+                {user?.role === 'admin' && (
+                  <NavLink to="/admin" role="menuitem" onClick={() => setMenu(false)}>
+                    Admin
+                  </NavLink>
+                )}
+                <button role="menuitem" onClick={signOut}>
                   Log out
                 </button>
               </div>
             )}
           </div>
         </div>
+        {drawer && (
+          // Any tap on a link closes the menu, even the page you're already on (the path doesn't change then).
+          <nav
+            id="nav-drawer"
+            className="nav-drawer"
+            aria-label="Menu"
+            onClick={(e) => e.target instanceof Element && e.target.closest('a') && setDrawer(false)}
+          >
+            <NavSearch always />
+            <NavLink to="/" end>
+              Home
+            </NavLink>
+            <NavLink to="/diary">Diary</NavLink>
+            {user && <NavLink to={`/u/${user.username}`}>Profile</NavLink>}
+            {user && <NavLink to={`/u/${user.username}/lists`}>Lists</NavLink>}
+            <NavLink to="/notifications">Notifications</NavLink>
+            <NavLink to="/settings">Settings</NavLink>
+            {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
+            <button onClick={signOut}>Log out</button>
+            <p className="nav-drawer__who muted small">Signed in as {user?.username}</p>
+          </nav>
+        )}
       </header>
+      {drawer && <div className="nav-scrim" onClick={() => setDrawer(false)} aria-hidden="true" />}
       {user && !user.emailVerified && <VerifyBanner email={user.email} />}
     </>
   );
@@ -98,12 +151,15 @@ function NotificationBell() {
   );
 }
 
-/** Compact search box; Enter opens the full results page. Hidden on the search page itself. */
-function NavSearch() {
+/**
+ * Compact search box; Enter opens the full results page. Hidden on the search page itself,
+ * unless `always` (the phone menu).
+ */
+function NavSearch({ always = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [q, setQ] = useState('');
-  if (location.pathname === '/search') return null;
+  if (location.pathname === '/search' && !always) return null;
   return (
     <form
       className="nav-search"

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useParams } from 'react-router-dom';
 import { api, ApiError } from '../api';
 import { ReaderList, setFollowing } from '../components/ReaderList';
+import { Loading } from '../components/States';
 
 /** `/u/:username/followers` and `/u/:username/following`. */
 export function Follows({ kind }) {
@@ -40,7 +41,7 @@ export function Follows({ kind }) {
       {error ? (
         <p className="hint">{error}</p>
       ) : !data ? (
-        <p className="hint">Loading…</p>
+        <Loading />
       ) : data.results.length === 0 ? (
         <div className="empty">
           <p className="serif-title">{kind === 'followers' ? 'No followers yet' : 'Not following anyone yet'}</p>

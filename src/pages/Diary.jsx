@@ -5,22 +5,47 @@ import { useLog } from '../log-context';
 import { Cover } from '../components/Cover';
 import { Stars } from '../components/Stars';
 import { HeartIcon, PencilIcon, RepeatIcon, ReviewIcon } from '../components/Icons';
+import { EmptyState, Loading } from '../components/States';
 
-/** Letterboxd-style diary: grouped by month, one row per log entry. */
+const PAGE = 50;
+
+/** Letterboxd-style diary: grouped by month, one row per log entry, PAGE entries at a time. */
 export function Diary() {
   const { openLog, version } = useLog();
-  const [year, setYear] = useState('all');
+  const [year, setYear] = useState(/** @type {number | 'all'} */ ('all'));
   const [entries, setEntries] = useState(null);
   const [years, setYears] = useState([]);
+  const [failed, setFailed] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
+  const path = (offset) => `/logs?limit=${PAGE}&offset=${offset}${year === 'all' ? '' : `&year=${year}`}`;
 
   useEffect(() => {
-    api(`/logs${year === 'all' ? '' : `?year=${year}`}`)
+    setFailed(false);
+    api(path(0))
       .then((r) => {
         setEntries(r.entries);
         setYears(r.years);
+        setHasMore(r.hasMore);
       })
-      .catch(() => setEntries([]));
+      .catch(() => setFailed(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [year, version]);
+
+  const more = async () => {
+    setLoadingMore(true);
+    try {
+      const r = await api(path(entries.length));
+      const seen = new Set(entries.map((e) => e.id));
+      setEntries([...entries, ...r.entries.filter((e) => !seen.has(e.id))]);
+      setHasMore(r.hasMore);
+    } catch {
+      window.alert("Couldn't load more entries. Try again.");
+    } finally {
+      setLoadingMore(false);
+    }
+  };
 
   const months = useMemo(() => {
     const groups = [];
@@ -66,16 +91,50 @@ export function Diary() {
         </label>
       </div>
 
-      {entries === null ? (
-        <p className="hint">Loading…</p>
+      {failed ? (
+        <EmptyState
+          card
+          title="Couldn't load your diary"
+          action={
+            <button className="btn btn--secondary" onClick={() => window.location.reload()}>
+              Try again
+            </button>
+          }
+        >
+          Check your connection, then try again.
+        </EmptyState>
+      ) : entries === null ? (
+        <Loading />
+      ) : entries.length === 0 && year !== 'all' ? (
+        <EmptyState
+          card
+          title={`Nothing logged in ${year}`}
+          action={
+            <button className="btn btn--secondary" onClick={() => setYear('all')}>
+              Show all years
+            </button>
+          }
+        >
+          Pick another year, or log a book you read then.
+        </EmptyState>
       ) : entries.length === 0 ? (
-        <div className="empty card-section">
-          <p className="serif-title">Your diary is empty</p>
-          <p className="muted">Every book you log with a date shows up here, newest first.</p>
-          <button className="btn btn--secondary" onClick={() => openLog()}>
-            Log a book
-          </button>
-        </div>
+        <EmptyState
+          card
+          title="Your diary is empty"
+          action={
+            <div className="empty__actions">
+              <button className="btn btn--primary" onClick={() => openLog()}>
+                Log a book
+              </button>
+              <Link to="/search" className="btn btn--secondary">
+                Find a book
+              </Link>
+            </div>
+          }
+        >
+          Your diary is where every book you read lives, grouped by month. Log a book — with the date you finished it, a
+          rating and a review if you like — and it shows up here.
+        </EmptyState>
       ) : (
         <div className="card-section diary">
           <table className="diary__table">
@@ -155,6 +214,13 @@ export function Diary() {
               )}
             </tbody>
           </table>
+          {hasMore && (
+            <div className="feed__more">
+              <button className="btn btn--secondary" onClick={more} disabled={loadingMore}>
+                {loadingMore ? 'Loading…' : 'Show older entries'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -6,6 +6,16 @@ import { Cover } from '../components/Cover';
 import { Stars } from '../components/Stars';
 import { ClockIcon, EyeIcon, HeartIcon, PencilIcon, RepeatIcon } from '../components/Icons';
 import { formatDate } from './Home';
+import { AddToListModal } from './Lists';
+import { Loading, LoadError } from '../components/States';
+import { BookReviews } from '../components/BookReviews';
+
+/** "3.84 from 12 ratings", or a note when there are none. */
+function average({ ratings, average }, none = 'Not enough ratings yet') {
+  return ratings >= 1 && average !== null
+    ? `${average.toFixed(2)} from ${ratings} rating${ratings === 1 ? '' : 's'}`
+    : none;
+}
 
 export function BookPage() {
   const { id } = useParams();
@@ -13,11 +23,12 @@ export function BookPage() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [notice, setNotice] = useState(null);
+  const [listing, setListing] = useState(false);
 
   const load = () =>
     api(`/books/${id}`)
       .then(setData)
-      .catch((e) => setError(e instanceof ApiError ? e.message : 'Could not load this book.'));
+      .catch((e) => setError(e instanceof ApiError ? e : 'Could not load this book.'));
 
   useEffect(() => {
     load();
@@ -34,18 +45,8 @@ export function BookPage() {
     }
   };
 
-  if (error)
-    return (
-      <div className="page">
-        <p className="form-error">{error}</p>
-      </div>
-    );
-  if (!data)
-    return (
-      <div className="page">
-        <p className="hint">Loading…</p>
-      </div>
-    );
+  if (error) return <LoadError error={error} what="book" />;
+  if (!data) return <Loading page />;
   const { book, stats, me } = data;
 
   return (
@@ -82,11 +83,11 @@ export function BookPage() {
             <dt>Readers</dt>
             <dd>{stats.readers}</dd>
             <dt>Average</dt>
-            <dd>
-              {stats.ratings >= 1 && stats.average
-                ? `${stats.average.toFixed(2)} from ${stats.ratings} rating${stats.ratings === 1 ? '' : 's'}`
-                : 'Not enough ratings yet'}
-            </dd>
+            <dd>{average(stats)}</dd>
+            <dt>Critics</dt>
+            <dd>{average(stats.critics, 'No critic ratings yet')}</dd>
+            <dt>Members</dt>
+            <dd>{average(stats.members, 'No member ratings yet')}</dd>
           </dl>
 
           <section className="card-section">
@@ -137,6 +138,8 @@ export function BookPage() {
               <p className="muted">You haven't logged this book yet.</p>
             )}
           </section>
+
+          <BookReviews bookId={book.id} version={version} />
         </div>
 
         {me && (
@@ -174,10 +177,14 @@ export function BookPage() {
             <button className="action-panel__row" onClick={() => openLog({ book })}>
               {me.entries.length ? 'Log again…' : 'Log or review…'}
             </button>
+            <button className="action-panel__row" onClick={() => setListing(true)}>
+              Add to list…
+            </button>
             {notice && <p className="field-error action-panel__notice">{notice}</p>}
           </aside>
         )}
       </div>
+      {listing && <AddToListModal book={book} onClose={() => setListing(false)} />}
     </div>
   );
 }

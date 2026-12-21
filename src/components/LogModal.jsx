@@ -30,6 +30,14 @@ export function LogModal({ initialBook, entry, onClose, onSaved }) {
 }
 
 // ---------- step 1: search (UC-02)
+/**
+ * @param {object} props
+ * @param {(book: any) => void} props.onPick
+ * @param {string} [props.eyebrow]
+ * @param {string} [props.title]
+ * @param {any[]} [props.suggestions]
+ * @param {(book: any) => import('react').ReactNode} [props.badge]  e.g. "Already in list" per result
+ */
 export function BookSearch({
   onPick,
   eyebrow = 'Add to your books',

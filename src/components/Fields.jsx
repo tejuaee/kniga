@@ -1,6 +1,16 @@
 import { useId, useState } from 'react';
 import { EyeIcon, EyeOffIcon } from './Icons';
 
+/**
+ * @typedef {object} FieldProps
+ * @property {string} label
+ * @property {string} value
+ * @property {(value: string) => void} onChange
+ * @property {string | null} [error]  shown instead of the hint, and marks the input invalid
+ * @property {string} [hint]
+ */
+
+/** @param {FieldProps & { type?: string } & Omit<import('react').InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'>} props */
 export function TextField({ label, value, onChange, error, hint, type = 'text', ...rest }) {
   const id = useId();
   return (
@@ -25,6 +35,7 @@ export function TextField({ label, value, onChange, error, hint, type = 'text', 
   );
 }
 
+/** @param {FieldProps & Omit<import('react').InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'>} props */
 export function PasswordField({ label, value, onChange, error, hint, ...rest }) {
   const id = useId();
   const [show, setShow] = useState(false);

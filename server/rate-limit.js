@@ -1,11 +1,23 @@
 import { HttpError } from './http.js';
 
-/** Small fixed-window limiter, in memory. Enough for a single server process. */
-export function createLimiter(max, windowMs) {
+/**
+ * Small fixed-window limiter, in memory. Enough for a single server process.
+ *
+ * @param {number} max       attempts allowed per window
+ * @param {number} windowMs  window length in milliseconds
+ * @param {() => number} [clock]  injectable time source (tests)
+ */
+export function createLimiter(max, windowMs, clock = Date.now) {
+  /** @type {Map<string, { count: number, resetAt: number }>} */
   const hits = new Map();
   return {
+    /**
+     * Records one attempt for `key`.
+     * @param {string} key
+     * @throws {HttpError} 429 once `key` is over the limit
+     */
     check(key) {
-      const now = Date.now();
+      const now = clock();
       const hit = hits.get(key);
       if (!hit || hit.resetAt <= now) {
         hits.set(key, { count: 1, resetAt: now + windowMs });
@@ -17,6 +29,7 @@ export function createLimiter(max, windowMs) {
         throw new HttpError(429, `Too many attempts. Try again in ${minutes} minute${minutes === 1 ? '' : 's'}.`);
       }
     },
+    /** @param {string} key */
     reset(key) {
       hits.delete(key);
     },
