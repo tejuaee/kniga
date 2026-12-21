@@ -246,9 +246,7 @@ Going online (Render, Postgres, real email, daily backups) needs a few more: `TR
 
 - [x] Password reset
 - [x] A real email provider (Resend or Brevo) and a Render deploy with daily backups ([docs/DEPLOY.md](docs/DEPLOY.md))
-- [ ] Postgres job in CI
 - [x] Admin review of critic requests, and patron covers
-- [ ] Import from Goodreads CSV
 
 ## Contributing
 
