@@ -1,0 +1,134 @@
+/*
+ * KNIGA — Dark theme (free).
+ *
+ * The regular KNIGA design at night: the same slate, navy, beige-gold and sky-blue family and the same fonts,
+ * turned down to a soft ink background that is easy on the eyes for long reading. No seasonal decoration —
+ * that is Christmas Mode's job (christmas.css).
+ *
+ * Every rule is scoped to html[data-theme='dark']; styles.css draws almost everything from tokens, so most of
+ * the work is the token block. The rest covers the few colours styles.css writes out directly.
+ */
+
+html[data-theme='dark'] {
+  --bg: #14181d;
+  --panel: #1b2027;
+  --field: #20262e;
+  --line: #2a313a;
+  --text: #b3bac4;
+  --muted: #838a94;
+  --head: #e8e4dc;
+  --accent: #c9a97a;
+  --accent-ink: #d4b88c;
+  --primary: #a9c4d9;
+  --primary-hover: #c3d7e6;
+  --on-primary: #14181d;
+  --sky: #2a4153;
+  --beige: #6b5e4b;
+  --linen: #232a33;
+  --heart: #d6957a;
+  --danger: #d4806b;
+
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.25), 0 6px 20px rgb(0 0 0 / 0.18);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 16px 36px -10px rgb(0 0 0 / 0.45);
+  color-scheme: dark;
+  background: var(--bg);
+}
+
+/* The paper grain stays, much fainter. */
+html[data-theme='dark'] body::before {
+  opacity: 0.12;
+}
+html[data-theme='dark'] ::selection {
+  background: rgb(169 211 238 / 0.28);
+  color: var(--head);
+}
+
+/* ---------- shell */
+html[data-theme='dark'] .nav {
+  background: rgb(20 24 29 / 0.85);
+}
+html[data-theme='dark'] .banner {
+  background: #1b2833;
+  border-bottom-color: #26394a;
+  color: var(--text);
+}
+html[data-theme='dark'] .btn--primary {
+  box-shadow: none;
+}
+html[data-theme='dark'] .btn--primary:hover:not(:disabled) {
+  background: #ffffff;
+}
+
+/* ---------- colours styles.css writes out directly */
+html[data-theme='dark'] .form-error {
+  background: rgb(212 128 107 / 0.12);
+}
+html[data-theme='dark'] .tag--tone1 {
+  background: #22313d;
+}
+html[data-theme='dark'] .tag--tone2 {
+  background: #2e2921;
+}
+html[data-theme='dark'] .notification--unread {
+  background: #1b2731;
+}
+html[data-theme='dark'] .settings-card--danger {
+  border-color: rgb(212 128 107 / 0.35);
+}
+html[data-theme='dark'] .status-pill--pending {
+  background: rgb(201 169 122 / 0.14);
+}
+html[data-theme='dark'] .status-pill--approved {
+  background: rgb(127 168 138 / 0.15);
+  color: #9cc7a7;
+}
+html[data-theme='dark'] .status-pill--rejected {
+  background: rgb(212 128 107 / 0.14);
+}
+html[data-theme='dark'] .top4__empty {
+  background: rgb(255 255 255 / 0.02);
+}
+html[data-theme='dark'] .search-field:focus-within,
+html[data-theme='dark'] .nav-search:focus-within {
+  box-shadow: 0 0 0 3px rgb(169 211 238 / 0.18);
+}
+
+/* ---------- covers: the same pastel family, dimmed so they don't glow on the dark page */
+html[data-theme='dark'] .cover--type {
+  color: var(--head);
+}
+html[data-theme='dark'] .cover--type[data-tone='0'] {
+  background: #3d5263 !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='1'] {
+  background: #66573f !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='2'] {
+  background: #57514a !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='3'] {
+  background: #3e5664 !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='4'] {
+  background: #5a5246 !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='5'] {
+  background: #4a525c !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='6'] {
+  background: #5d5748 !important;
+}
+html[data-theme='dark'] .cover--type[data-tone='7'] {
+  background: #3b4b5e !important;
+}
+html[data-theme='dark'] .cover {
+  box-shadow: 0 8px 18px -6px rgb(0 0 0 / 0.5);
+}
+html[data-theme='dark'] .profile-cover img {
+  filter: brightness(0.9);
+}
+
+/* The Christmas offer in Settings, seen from the dark theme. */
+html[data-theme='dark'] .xmas-card__pitch h3 em {
+  color: #d39aa0;
+}

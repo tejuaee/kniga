@@ -72,7 +72,7 @@ export function createApp(db, opts = {}) {
   api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
   api.use('/auth', oauthRouter(db, opts.google === undefined ? googleFromEnv() : opts.google));
   api.use('/account', pictureRemovalRouter(db));
-  api.use('/account', accountRouter(db));
+  api.use('/account', accountRouter(db, { devUnlock: opts.devGuest }));
   api.use('/books', booksRouter(db, opts));
   api.use('/logs', logsRouter(db));
   api.use('/users', usersRouter(db));

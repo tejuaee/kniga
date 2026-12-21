@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState } from 'rea
 import { Navigate, useLocation } from 'react-router-dom';
 import { api } from './api';
 import { Loading } from './components/States';
+import { applyTheme } from './theme';
 
 const AuthContext = createContext(null);
 
@@ -19,6 +20,11 @@ export function AuthProvider({ children }) {
       .catch(() => setUser(null))
       .finally(() => setLoading(false));
   }, [refresh]);
+
+  // The theme follows the account (light when signed out); Christmas only while the server says it's bought.
+  useEffect(() => {
+    if (!loading) applyTheme(user?.theme ?? 'light');
+  }, [user, loading]);
 
   const login = async (identifier, password, remember) => {
     const { user } = await api('/auth/login', 'POST', { identifier, password, remember });

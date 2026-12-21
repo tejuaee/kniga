@@ -82,6 +82,9 @@ export const toPublicUser = (u) => ({
   // A cover only shows while the reader is a Patron (it comes back if they become one again).
   coverUrl: u.is_patron ? (u.cover_url ?? null) : null,
   patron: Boolean(u.is_patron),
+  // Light (the default), Dark (free) or Christmas (paid: only while unlocked by a verified purchase).
+  theme: u.christmas_unlocked_at && u.christmas_mode ? 'christmas' : u.dark_mode ? 'dark' : 'light',
+  christmasUnlocked: Boolean(u.christmas_unlocked_at),
   role: u.role,
   emailVerified: Boolean(u.email_verified_at),
   // false for accounts made with Google that haven't set a password yet

@@ -1,0 +1,1017 @@
+/*
+ * KNIGA — Christmas Mode (the "December Edition").
+ *
+ * A paid, optional theme. Every rule here is scoped to html[data-theme='christmas'], so the regular KNIGA
+ * design in styles.css is untouched when it is off. Nothing in the markup moves: only colour, type, surfaces
+ * and the atmosphere behind them change.
+ *
+ * Direction: a calm dark mode you can read in for hours, with the season as an undertone rather than a show.
+ * Charcoal pine instead of black, dusty wine instead of red, brass instead of gold; soft edges, low contrast
+ * for everything that isn't the thing you're reading, and the fir branch, snow and forest kept faint in the
+ * background. Bricolage Grotesque for headings, Hanken Grotesk for reading.
+ *
+ * How the colours work: styles.css draws everything from tokens, so setting them on the page recolours
+ * every component; surfaces get a slightly lighter panel colour of their own.
+ */
+
+/* ---------- tokens */
+html[data-theme='christmas'] {
+  --x-bg: #171c1a;
+  --x-surface: #1e2522;
+  --x-surface-2: #232b28;
+  --x-hairline: rgb(255 255 255 / 0.07);
+  --x-wine: #7b4148;
+  --x-wine-hover: #874b52;
+  --x-wine-soft: rgb(123 65 72 / 0.28);
+  --x-pine: #4d6a5c;
+  --x-brass: #b49f78;
+  --x-brass-soft: #c9b896;
+  --x-cream: #e4dccd;
+  --x-display: 'Bricolage Grotesque', 'Hanken Grotesk', system-ui, sans-serif;
+  --x-text: 'Hanken Grotesk', system-ui, sans-serif;
+
+  --bg: var(--x-bg);
+  --panel: var(--x-surface);
+  --field: rgb(255 255 255 / 0.04);
+  --line: var(--x-hairline);
+  --text: #bdb6aa;
+  --muted: #878278;
+  --head: var(--x-cream);
+  --accent: var(--x-brass);
+  --accent-ink: var(--x-brass-soft);
+  --primary: var(--x-brass-soft);
+  --primary-hover: #d8c9a9;
+  --on-primary: #f0e8dc;
+  --sky: var(--x-wine-soft);
+  --beige: #6f6450;
+  --linen: rgb(255 255 255 / 0.05);
+  --heart: #c07a7e;
+  --danger: #c27b6e;
+
+  --r-sm: 8px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-xl: 22px;
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.2), 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.25), 0 18px 40px -16px rgb(0 0 0 / 0.55);
+
+  --title: var(--x-display);
+  /* No serif type anywhere in the theme; labels use the display face instead of mono. */
+  --serif: var(--x-display);
+  --mono: var(--x-display);
+  color-scheme: dark;
+  background: var(--x-bg);
+}
+html[data-theme='christmas']
+  :is(
+    .card-section,
+    .modal,
+    .user-menu__pop,
+    .tag-suggestions,
+    .action-panel,
+    .profile-stats,
+    .list-books,
+    .landing-step,
+    .auth-card,
+    .nav-drawer
+  ) {
+  --panel: var(--x-surface);
+  --field: rgb(255 255 255 / 0.035);
+  color: var(--text);
+}
+
+/* ---------- the atmosphere: faint, so it never competes with the page */
+html[data-theme='christmas'] body {
+  background: transparent;
+  color: var(--text);
+}
+html[data-theme='christmas'] body::before {
+  opacity: 1;
+  z-index: -2;
+  background:
+    radial-gradient(55% 45% at 88% 0%, rgb(201 170 120 / 0.06), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, rgb(123 65 72 / 0.13), transparent 65%),
+    radial-gradient(65% 55% at 0% 0%, rgb(77 106 92 / 0.16), transparent 70%), linear-gradient(180deg, #19201d, #151917);
+}
+html[data-theme='christmas'] body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    url('./assets/christmas/branch.svg') right -40px top 46px / min(520px, 42vw) auto no-repeat,
+    url('./assets/christmas/forest.svg') center bottom / 1600px 200px repeat-x,
+    url('./assets/christmas/snow.svg') 0 0 / 640px 640px;
+  opacity: 0.32;
+  animation: xmas-snow 240s linear infinite;
+}
+/* Snow drifts very slowly; the branch and forest stay put. */
+@keyframes xmas-snow {
+  from {
+    background-position:
+      right -40px top 46px,
+      center bottom,
+      0 0;
+  }
+  to {
+    background-position:
+      right -40px top 46px,
+      center bottom,
+      -60px 640px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='christmas'] body::after {
+    animation: none;
+  }
+}
+html[data-theme='christmas'] ::selection {
+  background: rgb(180 159 120 / 0.35);
+  color: var(--x-cream);
+}
+html[data-theme='christmas'] :focus-visible {
+  outline-color: var(--x-brass);
+}
+
+/* ---------- typography: confident headings, quiet everything else */
+html[data-theme='christmas'] .serif-title {
+  font-family: var(--x-display);
+  font-weight: 650;
+  font-variation-settings: 'wdth' 92;
+  letter-spacing: -0.02em;
+  color: var(--head);
+}
+html[data-theme='christmas'] .serif-title--xl {
+  font-size: clamp(32px, 3.6vw, 42px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+html[data-theme='christmas'] .serif-title--xxl {
+  font-size: clamp(38px, 4.6vw, 54px);
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+html[data-theme='christmas'] .lead,
+html[data-theme='christmas'] .title-year {
+  font-family: var(--x-text);
+  color: var(--text);
+}
+html[data-theme='christmas'] .eyebrow {
+  font-family: var(--x-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--accent);
+}
+html[data-theme='christmas'] .eyebrow::before {
+  content: '✦\00a0\00a0';
+  letter-spacing: 0;
+  opacity: 0.7;
+}
+html[data-theme='christmas'] .section-title {
+  font-family: var(--x-display);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.12em;
+  color: var(--accent-ink);
+}
+html[data-theme='christmas'] .mini-label,
+html[data-theme='christmas'] .diary__table th {
+  font-family: var(--x-display);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 10.5px;
+}
+html[data-theme='christmas'] a {
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+}
+
+/* ---------- navigation */
+html[data-theme='christmas'] .nav {
+  background: rgb(23 28 26 / 0.88);
+  border-bottom: 1px solid var(--x-hairline);
+}
+html[data-theme='christmas'] .logo__word {
+  font-family: var(--x-display);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  color: var(--x-cream);
+}
+html[data-theme='christmas'] .logo__mark i:nth-child(1) {
+  background: var(--x-brass) !important;
+}
+html[data-theme='christmas'] .logo__mark i:nth-child(2) {
+  background: #94545b !important;
+}
+html[data-theme='christmas'] .logo__mark i:nth-child(3) {
+  background: #5e7d6e !important;
+}
+html[data-theme='christmas'] .nav__links a {
+  color: var(--muted);
+  font-weight: 600;
+}
+html[data-theme='christmas'] .nav__links a:hover {
+  color: var(--text);
+}
+html[data-theme='christmas'] .nav__links a.active {
+  color: var(--head);
+  border-color: var(--x-brass);
+}
+html[data-theme='christmas'] .nav-search {
+  background: rgb(255 255 255 / 0.04);
+  border-color: var(--x-hairline);
+}
+html[data-theme='christmas'] .nav-search:focus-within {
+  background: rgb(255 255 255 / 0.06);
+  border-color: rgb(180 159 120 / 0.5);
+}
+html[data-theme='christmas'] .nav-search input {
+  color: var(--head);
+}
+html[data-theme='christmas'] .nav-search input::placeholder {
+  color: var(--muted);
+}
+html[data-theme='christmas'] .avatar {
+  background: var(--x-surface-2);
+  color: var(--x-brass-soft);
+  border-color: var(--x-hairline);
+}
+html[data-theme='christmas'] .nav-bell__badge {
+  background: var(--x-wine);
+  color: var(--on-primary);
+}
+html[data-theme='christmas'] .nav-scrim {
+  background: rgb(10 13 12 / 0.55);
+}
+html[data-theme='christmas'] .banner {
+  background: #2a2224;
+  color: var(--text);
+  border-bottom: 1px solid var(--x-hairline);
+}
+html[data-theme='christmas'] .banner .muted {
+  color: var(--accent-ink);
+}
+
+/* ---------- buttons: one quiet accent colour, flat */
+html[data-theme='christmas'] .btn--primary {
+  background: var(--x-wine);
+  color: var(--on-primary);
+  border-color: transparent;
+  box-shadow: none;
+}
+html[data-theme='christmas'] .btn--primary:hover:not(:disabled) {
+  background: var(--x-wine-hover);
+}
+html[data-theme='christmas'] .btn--secondary,
+html[data-theme='christmas'] .btn--ghost {
+  background: transparent;
+  color: var(--text);
+  border-color: rgb(255 255 255 / 0.12);
+}
+html[data-theme='christmas'] .btn--secondary:hover,
+html[data-theme='christmas'] .btn--ghost:hover {
+  background: rgb(255 255 255 / 0.05);
+  border-color: rgb(255 255 255 / 0.2);
+  color: var(--head);
+}
+html[data-theme='christmas'] .btn--danger {
+  background: transparent;
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 40%, transparent);
+}
+html[data-theme='christmas'] .btn--danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 18%, transparent);
+}
+html[data-theme='christmas'] .round-btn {
+  background: transparent;
+  border-color: rgb(255 255 255 / 0.12);
+  color: var(--text);
+}
+html[data-theme='christmas'] .round-btn:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: var(--head);
+}
+html[data-theme='christmas'] .icon-btn:hover {
+  background: rgb(255 255 255 / 0.06);
+}
+
+/* ---------- surfaces */
+html[data-theme='christmas'] .card-section,
+html[data-theme='christmas'] .profile-stats,
+html[data-theme='christmas'] .list-books {
+  background: var(--x-surface);
+  border: 1px solid var(--x-hairline);
+  box-shadow: var(--shadow-soft);
+}
+html[data-theme='christmas'] .card-section .section-head {
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--x-hairline);
+}
+html[data-theme='christmas'] .card-section .section-title::before {
+  content: '✦';
+  margin-right: 9px;
+  letter-spacing: 0;
+  opacity: 0.6;
+}
+html[data-theme='christmas'] .modal,
+html[data-theme='christmas'] .user-menu__pop,
+html[data-theme='christmas'] .tag-suggestions {
+  background: var(--x-surface-2);
+  border-color: rgb(255 255 255 / 0.09);
+}
+html[data-theme='christmas'] .modal-backdrop {
+  background: rgb(10 13 12 / 0.6);
+}
+/* The book's action panel carries a faint wine tint: it is where you act. */
+html[data-theme='christmas'] .action-panel {
+  background: color-mix(in srgb, var(--x-wine) 16%, var(--x-surface));
+  border-color: rgb(255 255 255 / 0.08);
+  box-shadow: var(--shadow-soft);
+}
+html[data-theme='christmas'] .profile-stats dd,
+html[data-theme='christmas'] .profile-stats strong {
+  font-family: var(--x-display);
+  color: var(--head);
+}
+html[data-theme='christmas'] .input:focus-within {
+  border-color: rgb(180 159 120 / 0.5);
+  box-shadow: 0 0 0 3px rgb(180 159 120 / 0.12);
+}
+html[data-theme='christmas'] .sort-toggle {
+  background: transparent;
+}
+html[data-theme='christmas'] .sort-toggle__btn.is-on {
+  background: rgb(255 255 255 / 0.08);
+  color: var(--head);
+}
+html[data-theme='christmas'] .top4__empty {
+  background: rgb(255 255 255 / 0.02);
+  border-color: rgb(255 255 255 / 0.1);
+}
+html[data-theme='christmas'] .subject {
+  background: rgb(30 37 34 / 0.92);
+}
+
+/* ---------- small details */
+html[data-theme='christmas'] .tag {
+  background: rgb(255 255 255 / 0.04);
+  border: 1px solid var(--x-hairline);
+  color: var(--text);
+}
+html[data-theme='christmas'] .badge {
+  background: var(--x-wine-soft);
+  color: #dcc6c0;
+}
+html[data-theme='christmas'] .badge--patron,
+html[data-theme='christmas'] .badge--critic {
+  background: rgb(180 159 120 / 0.2);
+  color: var(--x-brass-soft);
+}
+html[data-theme='christmas'] .month-chip {
+  background: rgb(255 255 255 / 0.05);
+  color: var(--accent-ink);
+  font-family: var(--x-display);
+}
+html[data-theme='christmas'] .diary__day {
+  font-family: var(--x-display);
+  font-weight: 400;
+}
+html[data-theme='christmas'] .star__full {
+  fill: #c2a970;
+}
+html[data-theme='christmas'] .action-panel .star__empty,
+html[data-theme='christmas'] .stars--full .star__empty {
+  fill: rgb(255 255 255 / 0.1);
+}
+html[data-theme='christmas'] hr {
+  border: 0;
+  height: 1px;
+  background: var(--x-hairline);
+}
+
+/* ---------- book covers: muted cloth bindings with soft foil lettering */
+html[data-theme='christmas'] .cover {
+  box-shadow:
+    inset 1px 0 0 rgb(255 255 255 / 0.06),
+    0 10px 22px -12px rgb(0 0 0 / 0.6);
+}
+html[data-theme='christmas'] .cover--type {
+  --cloth: #5a3a3e;
+  --foil: #d6c7a6;
+  background: var(--cloth) !important;
+  color: var(--foil);
+}
+html[data-theme='christmas'] .cover--type[data-tone='1'] {
+  --cloth: #364a40;
+}
+html[data-theme='christmas'] .cover--type[data-tone='2'] {
+  --cloth: #3b4851;
+}
+html[data-theme='christmas'] .cover--type[data-tone='3'] {
+  --cloth: #2f3541;
+}
+html[data-theme='christmas'] .cover--type[data-tone='4'] {
+  --cloth: #6e5d40;
+  --foil: #eadfc6;
+}
+html[data-theme='christmas'] .cover--type[data-tone='5'] {
+  --cloth: #4a3842;
+}
+html[data-theme='christmas'] .cover--type[data-tone='6'] {
+  --cloth: #474c3c;
+}
+html[data-theme='christmas'] .cover--type[data-tone='7'] {
+  --cloth: #64433c;
+}
+html[data-theme='christmas'] .cover--type::before {
+  background: rgb(0 0 0 / 0.18);
+}
+html[data-theme='christmas'] .cover--type::after {
+  content: '';
+  position: absolute;
+  inset: 6% 6% 6% 13%;
+  border: 1px solid color-mix(in srgb, var(--foil) 22%, transparent);
+  border-radius: 2px;
+  pointer-events: none;
+}
+html[data-theme='christmas'] .cover--xs.cover--type::after {
+  display: none;
+}
+html[data-theme='christmas'] .cover__title {
+  font-family: var(--x-display);
+  font-weight: 650;
+  font-variation-settings: 'wdth' 88;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+html[data-theme='christmas'] .cover__author {
+  font-family: var(--x-display);
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  opacity: 0.8;
+}
+html[data-theme='christmas'] .recent__title,
+html[data-theme='christmas'] .diary__title,
+html[data-theme='christmas'] .list-card__title {
+  font-family: var(--x-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- profile */
+html[data-theme='christmas'] .profile-cover {
+  background: transparent;
+}
+html[data-theme='christmas'] .profile-cover img {
+  filter: saturate(0.8) brightness(0.92);
+}
+html[data-theme='christmas'] .profile-header--with-cover .profile-header__avatar {
+  border-color: var(--x-bg);
+}
+/* No cover picture: a faint warm haze behind the name fades out into the page. */
+html[data-theme='christmas'] .profile-header {
+  position: relative;
+}
+html[data-theme='christmas'] .profile-header:not(.profile-header--with-cover)::before {
+  content: '';
+  position: absolute;
+  inset: -40px calc(50% - 50vw) -60px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(50% 70% at 20% 40%, rgb(123 65 72 / 0.14), transparent 70%),
+    radial-gradient(40% 60% at 75% 30%, rgb(201 170 120 / 0.04), transparent 70%);
+  -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent);
+  mask-image: linear-gradient(180deg, #000 40%, transparent);
+}
+html[data-theme='christmas'] .profile-header__avatar {
+  box-shadow:
+    0 0 0 1px rgb(180 159 120 / 0.35),
+    var(--shadow-soft);
+}
+
+/* ---------- Read / Like / Want to read hang like ornaments; tapping one fills it with a small swing */
+html[data-theme='christmas'] .action-panel .toggle span {
+  color: var(--muted);
+  font-weight: 600;
+}
+html[data-theme='christmas'] .action-panel .toggle svg {
+  display: none;
+}
+html[data-theme='christmas'] .action-panel .toggle::before {
+  content: '';
+  width: 30px;
+  height: 32px;
+  background: url('./assets/christmas/ornament-off.svg') center / contain no-repeat;
+  transform-origin: 50% 0;
+  opacity: 0.5;
+  filter: saturate(0.6);
+  transition: opacity 0.2s;
+}
+html[data-theme='christmas'] .action-panel .toggle:hover::before {
+  opacity: 0.85;
+  animation: xmas-swing 0.9s ease-in-out;
+}
+html[data-theme='christmas'] .action-panel .toggle.is-read::before {
+  background-image: url('./assets/christmas/ornament-read.svg');
+}
+html[data-theme='christmas'] .action-panel .toggle.is-liked::before {
+  background-image: url('./assets/christmas/ornament-like.svg');
+}
+html[data-theme='christmas'] .action-panel .toggle.is-want::before {
+  background-image: url('./assets/christmas/ornament-want.svg');
+}
+html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-want)::before {
+  opacity: 0.95;
+  filter: saturate(0.65) drop-shadow(0 3px 5px rgb(0 0 0 / 0.35));
+  animation: xmas-swing 1.1s ease-in-out;
+}
+html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-want) span {
+  color: var(--text);
+}
+@keyframes xmas-swing {
+  0% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(6deg);
+  }
+  60% {
+    transform: rotate(-4deg);
+  }
+  85% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+html[data-theme='christmas'] .star-input__star {
+  transition: transform 0.15s;
+}
+html[data-theme='christmas'] .star-input__star:hover {
+  transform: scale(1.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme='christmas'] .action-panel .toggle::before {
+    animation: none !important;
+  }
+}
+
+/* ---------- phones: smaller branch */
+@media (max-width: 720px) {
+  html[data-theme='christmas'] body::after {
+    background-size:
+      min(340px, 88vw) auto,
+      1100px 140px,
+      640px 640px;
+    background-position:
+      right -40px top 50px,
+      center bottom,
+      0 0;
+    opacity: 0.26;
+  }
+}
+
+/* ======================================================================
+ * Settings: the Appearance card (Light / Dark / Christmas), the Christmas offer and its preview,
+ * and the theme picker in the avatar menu.
+ * Not scoped to a theme: everyone sees these, in whichever theme they use.
+ * ====================================================================== */
+/* Three tiles, each a tiny page in its theme's colours. */
+.theme-picker {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.theme-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: transparent;
+  color: var(--head);
+  text-align: left;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.theme-tile:hover:not(:disabled) {
+  border-color: var(--muted);
+  transform: translateY(-1px);
+}
+.theme-tile[aria-checked='true'] {
+  border-color: var(--head);
+  box-shadow: 0 0 0 1px var(--head);
+}
+.theme-tile__swatch {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 10;
+  border-radius: 6px;
+  overflow: hidden;
+  background: var(--sw-bg);
+  box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.08);
+}
+/* a nav bar, a card, and an accent button */
+.theme-tile__swatch i {
+  position: absolute;
+  display: block;
+}
+.theme-tile__swatch i:nth-child(1) {
+  inset: 0 0 auto;
+  height: 16%;
+  background: var(--sw-nav);
+}
+.theme-tile__swatch i:nth-child(2) {
+  left: 10%;
+  right: 10%;
+  top: 30%;
+  bottom: 12%;
+  border-radius: 4px;
+  background: var(--sw-card);
+}
+.theme-tile__swatch i:nth-child(3) {
+  left: 18%;
+  top: 44%;
+  width: 30%;
+  height: 12%;
+  border-radius: 3px;
+  background: var(--sw-accent);
+}
+.theme-tile--light {
+  --sw-bg: #f7f2e9;
+  --sw-nav: #efe7d9;
+  --sw-card: #fffdf8;
+  --sw-accent: #2f3a4a;
+}
+.theme-tile--dark {
+  --sw-bg: #14181d;
+  --sw-nav: #1b2027;
+  --sw-card: #20262e;
+  --sw-accent: #e8e4dc;
+}
+.theme-tile--christmas {
+  --sw-bg: #171c1a;
+  --sw-nav: #1e2522;
+  --sw-card: #232b28;
+  --sw-accent: #7b4148;
+}
+/* A small bauble hangs in the Christmas tile. */
+.theme-tile--christmas .theme-tile__swatch::after {
+  content: '';
+  position: absolute;
+  right: 14%;
+  top: 16%;
+  width: 9%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #d9c49a, #9c845a 60%, #5b4a2f);
+  box-shadow: 0 -6px 0 -4.5px #b49f78;
+}
+.theme-tile__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-inline: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.appearance-card .xmas-card__body {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.appearance-card .xmas-card__pitch .xmas-premium {
+  margin-bottom: 10px;
+}
+
+/* Theme picker in the avatar menu and the phone menu. */
+.theme-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.theme-menu__label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.theme-menu__options {
+  display: flex;
+  gap: 4px;
+  padding: 3px;
+  border-radius: var(--r-sm);
+  background: var(--linen);
+}
+.user-menu__pop .theme-menu__opt,
+.nav-drawer .theme-menu__opt,
+.theme-menu__opt {
+  flex: 1;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: calc(var(--r-sm) - 2px);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.user-menu__pop .theme-menu__opt:hover,
+.nav-drawer .theme-menu__opt:hover {
+  background: transparent;
+  color: var(--head);
+}
+.user-menu__pop .theme-menu__opt[aria-checked='true'],
+.nav-drawer .theme-menu__opt[aria-checked='true'],
+.theme-menu__opt[aria-checked='true'] {
+  background: var(--panel);
+  color: var(--head);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+}
+@media (max-width: 720px) {
+  .theme-picker {
+    gap: 8px;
+  }
+}
+.xmas-premium {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 8px;
+  border-radius: 2px;
+  background: #e9dcc0;
+  color: #5a4526;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.xmas-card__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+  margin-top: 18px;
+}
+.xmas-card__pitch h3 {
+  margin: 0 0 8px;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 750;
+  font-size: 28px;
+  line-height: 1.05;
+  letter-spacing: -0.04em;
+  color: var(--head);
+}
+.xmas-card__pitch h3 em {
+  font-style: normal;
+  color: #8a4c53;
+}
+.xmas-card__pitch ul {
+  margin: 12px 0 18px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+.xmas-card__pitch li::before {
+  content: '✦';
+  margin-right: 10px;
+  color: #b38a44;
+}
+.xmas-buy {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.btn--xmas {
+  background: #7b4148;
+  color: #f0e8dc;
+  border: 1px solid transparent;
+}
+.btn--xmas:hover:not(:disabled) {
+  background: #874b52;
+  color: #fff;
+}
+.btn--xmas strong {
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 1.05em;
+}
+.xmas-buy__note {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.xmas-notice {
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border-left: 2px solid #b38a44;
+  background: color-mix(in srgb, #b38a44 10%, transparent);
+  font-size: 13px;
+  color: var(--text);
+}
+
+html[data-theme='christmas'] .xmas-premium {
+  background: rgb(180 159 120 / 0.2);
+  color: var(--x-brass-soft);
+}
+
+.xmas-dev-unlock {
+  margin-top: 12px;
+  font-size: 12px;
+}
+
+/* ---------- the preview: a little window into the December Edition */
+.xmas-preview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 4px;
+  overflow: hidden;
+  isolation: isolate;
+  color: #bdb6aa;
+  border-radius: 12px;
+  background:
+    radial-gradient(55% 45% at 88% 0%, rgb(201 170 120 / 0.08), transparent 70%),
+    radial-gradient(70% 60% at 100% 100%, rgb(123 65 72 / 0.18), transparent 65%),
+    radial-gradient(65% 55% at 0% 0%, rgb(77 106 92 / 0.2), transparent 70%), linear-gradient(180deg, #19201d, #151917);
+  box-shadow: 0 18px 40px -20px rgb(20 20 20 / 0.55);
+  transform: perspective(900px) rotateY(-4deg) rotateX(2deg);
+  transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.xmas-preview:hover {
+  transform: perspective(900px) rotateY(0) rotateX(0);
+}
+.xmas-preview::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    url('./assets/christmas/branch.svg') right -20px top 14px / 70% auto no-repeat,
+    url('./assets/christmas/forest.svg') center bottom / 640px 70px repeat-x,
+    url('./assets/christmas/snow.svg') 0 0 / 260px 260px;
+  opacity: 0.4;
+  animation: xmas-preview-snow 90s linear infinite;
+}
+@keyframes xmas-preview-snow {
+  to {
+    background-position:
+      right -20px top 14px,
+      center bottom,
+      -40px 260px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-preview::before {
+    animation: none;
+  }
+}
+.xmas-preview__nav {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgb(23 28 26 / 0.9);
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+  font-size: 7px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #b9ad94;
+}
+.xmas-preview__logo {
+  margin-right: 6px;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: -0.04em;
+  text-transform: none;
+  color: #f8f1e2;
+}
+.xmas-preview__nav b {
+  color: #c9b896;
+  font-weight: 600;
+  border-bottom: 1px solid #b49f78;
+}
+.xmas-preview__hero {
+  padding: 14px 14px 10px;
+}
+.xmas-preview__eyebrow {
+  margin: 0;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 6.5px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #c9b896;
+}
+.xmas-preview__title {
+  margin: 4px 0 0;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-weight: 750;
+  font-size: clamp(15px, 2.2vw, 21px);
+  line-height: 1;
+  letter-spacing: -0.045em;
+  color: #e4dccd;
+}
+.xmas-preview__title em {
+  font-style: normal;
+  color: #c9b896;
+}
+.xmas-preview__paper {
+  margin: 0 14px;
+  padding: 10px;
+  background: #1e2522;
+  border: 1px solid rgb(255 255 255 / 0.07);
+  border-radius: 6px;
+}
+.xmas-preview__label {
+  margin: 0 0 8px;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 6px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #c9b896;
+}
+.xmas-preview__books {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.xmas-preview__book {
+  position: relative;
+  aspect-ratio: 2 / 3;
+  border-radius: 1px 2px 2px 1px;
+  background: var(--c);
+  box-shadow:
+    -1px 0 0 rgb(0 0 0 / 0.3),
+    0 8px 12px -6px rgb(0 0 0 / 0.7);
+}
+.xmas-preview__book::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 8%;
+  background: rgb(0 0 0 / 0.28);
+}
+.xmas-preview__book::after {
+  content: '';
+  position: absolute;
+  inset: 8% 8% 8% 16%;
+  border: 1px solid rgb(214 199 166 / 0.22);
+}
+.xmas-preview__book i {
+  position: absolute;
+  left: 22%;
+  right: 14%;
+  top: 22%;
+  height: 2px;
+  background: #d6c7a6;
+  box-shadow: 0 5px 0 -0.5px rgb(214 199 166 / 0.5);
+}
+.xmas-preview__seal {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #7b4148;
+  color: #efe4cf;
+  font-family: 'Bricolage Grotesque', system-ui, sans-serif;
+  font-size: 7px;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  text-align: center;
+  text-transform: uppercase;
+  box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.6);
+  transform: rotate(-10deg);
+}
+
+@media (max-width: 720px) {
+  .xmas-card__body {
+    grid-template-columns: 1fr;
+  }
+  .xmas-preview {
+    order: -1;
+    transform: none;
+  }
+}
+html[data-theme='christmas'] .xmas-card__pitch h3 em {
+  color: var(--x-brass-soft);
+}

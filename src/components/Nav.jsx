@@ -6,6 +6,7 @@ import { api } from '../api';
 import { Logo } from './Logo';
 import { BellIcon, MenuIcon, PlusIcon, SearchIcon, XIcon } from './Icons';
 import { NOTIFICATIONS_READ } from '../pages/Notifications';
+import { ThemeMenuPicker } from './Appearance';
 
 export function Nav() {
   const { user, logout } = useAuth();
@@ -76,6 +77,7 @@ export function Nav() {
                 <NavLink to="/settings" role="menuitem" onClick={() => setMenu(false)}>
                   Settings
                 </NavLink>
+                <ThemeMenuPicker menuitem />
                 {user?.role === 'admin' && (
                   <NavLink to="/admin" role="menuitem" onClick={() => setMenu(false)}>
                     Admin
@@ -105,6 +107,7 @@ export function Nav() {
             {user && <NavLink to={`/u/${user.username}/lists`}>Lists</NavLink>}
             <NavLink to="/notifications">Notifications</NavLink>
             <NavLink to="/settings">Settings</NavLink>
+            <ThemeMenuPicker />
             {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <button onClick={signOut}>Log out</button>
             <p className="nav-drawer__who muted small">Signed in as {user?.username}</p>

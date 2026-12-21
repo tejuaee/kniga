@@ -21,10 +21,17 @@ import {
 // Changing the password, the email, or deleting the account needs the current password — unless the account
 // has none yet (created with Google), in which case setting a first password needs nothing extra.
 
+/** Christmas Mode costs $1.00, once. */
+export const CHRISTMAS_PRICE_CENTS = 100;
+
 /**
  * @param {Db} db
+ * @param {{ devUnlock?: boolean }} [options]  devUnlock: local development only (npm run dev), never in production
  */
-export function accountRouter(db) {
+export function accountRouter(db, { devUnlock = false } = {}) {
+  // DEV ONLY: unlock Christmas Mode without paying, to try the theme locally. Same rule as the dev guest login:
+  // only with --dev-guest and never when NODE_ENV is production.
+  const devUnlockOn = devUnlock && process.env.NODE_ENV !== 'production';
   const r = Router();
   r.use(requireAuth);
   // Guessing the current password through these forms is throttled like the log-in form.
@@ -112,6 +119,66 @@ export function accountRouter(db) {
   );
 
   // Delete the account and everything in it. Type the username to confirm, plus the password if there is one.
+  // ---------- Christmas Mode: a $1 one-time theme.
+  // Unlocking happens only when a payment is verified on the server (users.christmas_unlocked_at).
+  // No payment provider is connected yet, so checkout answers 501 and nothing is ever unlocked without one.
+  // To connect one: create a one-time $1 checkout here (e.g. Stripe Checkout, client_reference_id = user id),
+  // then in its verified webhook run `UPDATE users SET christmas_unlocked_at = ? WHERE id = ?`.
+  r.get(
+    '/christmas-mode',
+    h(async (_req, res) => {
+      const user = currentUser(res);
+      res.json({
+        priceCents: CHRISTMAS_PRICE_CENTS,
+        currency: 'usd',
+        unlocked: user.christmasUnlocked,
+        enabled: user.theme === 'christmas',
+        checkoutAvailable: false,
+        devUnlock: devUnlockOn,
+      });
+    }),
+  );
+
+  r.post(
+    '/christmas-mode/checkout',
+    h(async (_req, res) => {
+      if (currentUser(res).christmasUnlocked) throw new HttpError(409, 'Christmas Mode is already yours.');
+      throw new HttpError(501, "Payments aren't connected yet, so Christmas Mode can't be bought just now.");
+    }),
+  );
+
+  if (devUnlockOn) {
+    r.post(
+      '/christmas-mode/dev-unlock',
+      h(async (_req, res) => {
+        const user = currentUser(res);
+        await db.run('UPDATE users SET christmas_unlocked_at = COALESCE(christmas_unlocked_at, ?) WHERE id = ?', [
+          new Date().toISOString(),
+          user.id,
+        ]);
+        res.json({ user: await fresh(user.id) });
+      }),
+    );
+  }
+
+  // The theme: light, dark (free) or christmas (once bought). Saved on the account, so it follows the reader
+  // to every device.
+  r.put(
+    '/theme',
+    h(async (req, res) => {
+      const user = currentUser(res);
+      const theme = req.body?.theme;
+      if (!['light', 'dark', 'christmas'].includes(theme)) throw new HttpError(400, 'Choose light, dark or christmas.');
+      if (theme === 'christmas' && !user.christmasUnlocked) throw new HttpError(403, 'Unlock Christmas Mode first.');
+      await db.run('UPDATE users SET dark_mode = ?, christmas_mode = ? WHERE id = ?', [
+        theme === 'dark' ? 1 : 0,
+        theme === 'christmas' ? 1 : 0,
+        user.id,
+      ]);
+      res.json({ user: await fresh(user.id) });
+    }),
+  );
+
   r.delete(
     '/',
     h(async (req, res) => {

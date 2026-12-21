@@ -18,11 +18,19 @@ CREATE TABLE IF NOT EXISTS users (
   email_verified_at TEXT,
   created_at        TEXT NOT NULL DEFAULT to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'),
   cover_url         TEXT,
-  is_patron         INTEGER NOT NULL DEFAULT 0
+  is_patron         INTEGER NOT NULL DEFAULT 0,
+  christmas_unlocked_at TEXT,
+  christmas_mode    INTEGER NOT NULL DEFAULT 0,
+  dark_mode         INTEGER NOT NULL DEFAULT 0
 );
 -- Added in week 14; CREATE TABLE IF NOT EXISTS leaves an older users table alone.
 ALTER TABLE users ADD COLUMN IF NOT EXISTS cover_url TEXT;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS is_patron INTEGER NOT NULL DEFAULT 0;
+-- Christmas Mode: set only once a payment is verified server-side; christmas_mode is the reader's on/off choice.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS christmas_unlocked_at TEXT;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS christmas_mode INTEGER NOT NULL DEFAULT 0;
+-- Free dark theme preference.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS dark_mode INTEGER NOT NULL DEFAULT 0;
 CREATE UNIQUE INDEX IF NOT EXISTS users_username_lower ON users (lower(username));
 CREATE UNIQUE INDEX IF NOT EXISTS users_email_lower ON users (lower(email));
 

@@ -9,3 +9,10 @@ test('dev guest login is not mounted unless devGuest is enabled', async () => {
   const r = await srv.client()('/auth/dev-guest', 'POST');
   assert.equal(r.status, 404);
 });
+
+test('the free Christmas Mode unlock is not mounted unless devGuest is enabled', async () => {
+  const api = await srv.signup('jingle_d');
+  assert.equal((await api('/account/christmas-mode/dev-unlock', 'POST', {})).status, 404);
+  assert.equal((await api('/account/christmas-mode')).body.devUnlock, false);
+  assert.equal((await api('/auth/me')).body.user.christmasUnlocked, false);
+});

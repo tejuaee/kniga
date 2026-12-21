@@ -5,6 +5,11 @@ import { AuthProvider } from './auth';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
+import './dark.css';
+import './christmas.css';
+import { restoreTheme } from './theme';
+
+restoreTheme();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

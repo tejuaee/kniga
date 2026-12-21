@@ -11,6 +11,8 @@
 --   follows                                  – follow / unfollow other readers (week 12)
 --   likes, comments, notifications           – likes + comments on reviews (lists later), notifications (week 12)
 --   users.cover_url / is_patron, user_images – profile photo and Patron cover picture (week 14)
+--   users.christmas_unlocked_at / christmas_mode – paid Christmas Mode theme: entitlement + on/off preference
+--   users.dark_mode                              – free dark theme preference
 --
 -- Columns added to a table after it first shipped are also added by the migration in db/sqlite.js,
 -- because CREATE TABLE IF NOT EXISTS leaves an existing table alone.
@@ -26,7 +28,10 @@ CREATE TABLE IF NOT EXISTS users (
   email_verified_at TEXT,
   created_at        TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   cover_url         TEXT,
-  is_patron         INTEGER NOT NULL DEFAULT 0
+  is_patron         INTEGER NOT NULL DEFAULT 0,
+  christmas_unlocked_at TEXT,
+  christmas_mode    INTEGER NOT NULL DEFAULT 0,
+  dark_mode         INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
