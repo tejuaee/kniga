@@ -24,6 +24,7 @@
     "check": "npm run lint && npm run format:check && npm run typecheck && npm test && npm run build",
     "covers": "node --env-file-if-exists=.env server/fetch-covers.js",
     "make-admin": "node --env-file-if-exists=.env server/make-admin.js",
+    "demo": "node --env-file-if-exists=.env server/seed-demo.js",
     "erd": "node server/erd.js && prettier --write docs/ERD.md",
     "db:new": "supabase migration new",
     "db:push": "supabase db push",
