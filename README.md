@@ -43,6 +43,9 @@ npm run dev
 On first run, SQLite creates `data/kniga.db` and seeds a 56-book catalog. Run `npm run covers` to fetch cover
 images for it from Open Library.
 
+**For a demo**, `npm run demo` fills an empty database with 10 accounts, 100+ diary entries, lists, follows, a
+critic and an admin (password `kniga2026` for all; log in as `saraa`, `dulmaa_critic` or `admin`).
+
 ---
 
 ## Features
@@ -60,6 +63,7 @@ images for it from Open Library.
 | **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status. Approved critics get a badge next to their name                               |
 | **Admin**         | Approve or reject critic requests (the reader is notified), find and delete inappropriate comments, make readers Patrons                                                                   |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
+| **Themes**        | Light, a free Dark theme, and Christmas Mode ($1 once; not on sale until a payment provider is connected). Saved on the account, so every device follows it                                |
 
 ---
 
@@ -68,7 +72,7 @@ images for it from Open Library.
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["React 18 SPA<br/>(Vite, React Router)"]
+    UI["React 19 SPA<br/>(Vite, React Router)"]
   end
 
   subgraph Server["Node.js process"]
@@ -235,6 +239,7 @@ Going online (Render, Postgres, real email, daily backups) needs a few more: `TR
 | `npm run build && npm start`      | Production: one server on :3001 serves the API and the built app         |
 | `npm run covers`                  | Fetch covers for catalog books that have none (Open Library, no API key) |
 | `npm run make-admin -- <name>`    | Give a reader the admin role (`--remove` to take it back)                |
+| `npm run demo`                    | Fill an empty database with demo accounts and data                       |
 | `npm run backup`                  | Save every table to `data/backups/kniga-<date>.json.gz`                  |
 | `npm run restore -- <file> --yes` | Replace everything in the database with a backup                         |
 | `npm run lint` / `format`         | ESLint / Prettier                                                        |
@@ -247,6 +252,8 @@ Going online (Render, Postgres, real email, daily backups) needs a few more: `TR
 - [x] Password reset
 - [x] A real email provider (Resend or Brevo) and a Render deploy with daily backups ([docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] Admin review of critic requests, and patron covers
+- [x] Dark theme and Christmas Mode
+- [x] One-command demo data (`npm run demo`)
 
 ## Contributing
 
