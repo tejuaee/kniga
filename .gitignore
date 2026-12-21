@@ -26,3 +26,10 @@ logs/
 
 # local data dumps hold user data
 supabase/seed.sql
+
+# graphify: keep only the graph itself in git. Its cache, run snapshots and machine-specific state change on
+# every run and only cause merge conflicts between branches.
+graphify-out/*
+!graphify-out/graph.json
+!graphify-out/GRAPH_REPORT.md
+!graphify-out/graph.html
