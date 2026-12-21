@@ -60,6 +60,7 @@ const DUMMY_HASH = hashPassword(randomBytes(12).toString('hex'));
 
 // Dummy account used by the opt-in demo guest login (see /dev-guest below).
 // Its password is a random hash, so it can't be logged into through the normal form.
+// It is a Patron, so Patron-only features can be tried.
 const DEV_GUEST = { username: 'dev_guest', email: 'dev_guest@kniga.local', bio: 'Developer guest account.' };
 
 // ---------- tokens
@@ -346,17 +347,27 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
   // Mounted only when the caller asks for it (`npm run dev` passes --dev-guest), and never in
   // production, even if asked: a shared account on a public server is an open door.
   if (devGuest && process.env.NODE_ENV !== 'production') {
+    // Upgrade an existing guest at startup too, so a session that is already signed in sees Patron features.
+    db.run('UPDATE users SET is_patron = 1 WHERE lower(username) = lower(?)', [DEV_GUEST.username]).catch((err) =>
+      console.error('Could not make the dev guest a Patron:', err),
+    );
     r.post(
       '/dev-guest',
       h(async (_req, res) => {
         let user = await db.get('SELECT * FROM users WHERE lower(username) = lower(?)', [DEV_GUEST.username]);
         if (!user) {
           user = await db.get(
-            `INSERT INTO users (username, email, password_hash, bio, email_verified_at)
-             VALUES (?, ?, ?, ?, ?) RETURNING *`,
+            `INSERT INTO users (username, email, password_hash, bio, email_verified_at, is_patron)
+             VALUES (?, ?, ?, ?, ?, 1) RETURNING *`,
             [DEV_GUEST.username, DEV_GUEST.email, await DUMMY_HASH, DEV_GUEST.bio, now()],
           );
           if (!user) throw new Error('INSERT ... RETURNING returned no row');
+        }
+        // The guest is a Patron so Patron-only features (profile cover) can be tried without /admin.
+        // Also upgrades a guest row made before this rule.
+        if (!user.is_patron) {
+          user = await db.get('UPDATE users SET is_patron = 1 WHERE id = ? RETURNING *', [user.id]);
+          if (!user) throw new Error('UPDATE ... RETURNING returned no row');
         }
         await createSession(db, res, user.id, true);
         res.json({ user: toPublicUser(user) });
