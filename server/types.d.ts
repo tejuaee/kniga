@@ -32,6 +32,10 @@ export type OpenLibrarySearch = (db: Db, query: string) => Promise<Row[]>;
 export interface AppOptions {
   /** Max sign-ups per IP per hour (default 20). Tests raise it. */
   signupLimit?: number;
+  /** Max comments per reader per 10 minutes (default 30). */
+  commentLimit?: number;
+  /** Log every API request. `undefined`: only in production. Tests pass a function to collect the lines. */
+  log?: boolean | ((line: string) => void);
   /** Mounts POST /api/auth/dev-guest, a shared demo login. Never enable in production. */
   devGuest?: boolean;
   /** Injected Open Library client, so tests never touch the network. */

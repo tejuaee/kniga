@@ -284,6 +284,7 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
   // Reset links: a few per address per hour (stops mail-bombing someone), and a cap per IP.
   const forgotEmailLimiter = createLimiter(3, 60 * 60 * 1000);
   const forgotIpLimiter = createLimiter(20, 60 * 60 * 1000);
+  const resendLimiter = createLimiter(5, 60 * 60 * 1000);
   const resetLimiter = createLimiter(10, 15 * 60 * 1000);
 
   // UC-01: sign up
@@ -413,6 +414,7 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
     h(async (_req, res) => {
       const user = currentUser(res);
       if (user.emailVerified) return void res.json({ ok: true, alreadyVerified: true });
+      resendLimiter.check(String(user.id));
       await issueVerification(db, user);
       res.json({ ok: true });
     }),

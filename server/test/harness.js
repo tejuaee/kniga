@@ -25,6 +25,7 @@ import { createApp } from '../app.js';
 /** @type {AppOptions} */
 const DEFAULTS = {
   signupLimit: 1000, // the tests sign up many accounts from one IP
+  commentLimit: 1000,
   // Never hit the real network in tests.
   openLibrary: async () => {
     throw new Error('offline');

@@ -161,8 +161,9 @@ const touch = (db, id) => db.run('UPDATE lists SET updated_at = ? WHERE id = ?',
 
 /**
  * @param {Db} db
+ * @param {import('./rate-limit.js').Limiter} commentLimiter
  */
-export function listsRouter(db) {
+export function listsRouter(db, commentLimiter) {
   const r = Router();
 
   // A reader's lists: ?user=<username>. The owner sees private ones too.
@@ -301,6 +302,7 @@ export function listsRouter(db) {
     h(async (req, res) => {
       const me = currentUser(res);
       const row = await findVisibleList(db, parseId(req.params.id, 'List not found.'), me);
+      commentLimiter.check(String(me.id));
       const comment = await addComment(db, me, { type: 'list', id: row.id, ownerId: row.user_id }, req.body?.body);
       res.status(201).json({ comment });
     }),

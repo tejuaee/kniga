@@ -1,5 +1,7 @@
 import { HttpError } from './http.js';
 
+/** @typedef {ReturnType<typeof createLimiter>} Limiter */
+
 /**
  * Small fixed-window limiter, in memory. Enough for a single server process.
  *

@@ -190,8 +190,9 @@ export async function addComment(db, me, target, rawBody) {
 // ---------- routes
 /**
  * @param {Db} db
+ * @param {import('./rate-limit.js').Limiter} commentLimiter
  */
-export function socialRouter(db) {
+export function socialRouter(db, commentLimiter) {
   const r = Router();
 
   // Activity feed: newest logs from readers you follow. Page with ?before=<id of the last item you have>.
@@ -291,6 +292,7 @@ export function socialRouter(db) {
     h(async (req, res) => {
       const me = currentUser(res);
       const row = await findEntry(db, parseId(req.params.id, 'Log entry not found.'));
+      commentLimiter.check(String(me.id));
       const comment = await addComment(db, me, { type: 'entry', id: row.id, ownerId: row.user_id }, req.body?.body);
       res.status(201).json({ comment });
     }),

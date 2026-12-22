@@ -1,4 +1,5 @@
 /** @import { Request, Response, NextFunction, ErrorRequestHandler } from 'express' */
+import { pathOf } from './request-log.js';
 
 /** An error with an HTTP status, safe to show to the client. `fields` maps form fields to messages. */
 export class HttpError extends Error {
@@ -59,7 +60,7 @@ export const h = (fn) => (req, res, next) => {
 };
 
 /** @type {ErrorRequestHandler} */
-export const errorHandler = (err, _req, res, _next) => {
+export const errorHandler = (err, req, res, _next) => {
   if (err instanceof HttpError) {
     res.status(err.status).json({ error: err.message, fields: err.fields });
     return;
@@ -77,7 +78,8 @@ export const errorHandler = (err, _req, res, _next) => {
     res.status(err.status).json({ error: err.message });
     return;
   }
-  console.error(err);
+  // The id matches the request's line in the log (request-log.js).
+  console.error(`❌ ${req.method} ${pathOf(req.originalUrl ?? '')} [${res.locals?.requestId ?? '-'}]`, err);
   res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
 };
 
