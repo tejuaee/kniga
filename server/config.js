@@ -37,6 +37,12 @@ export function applyVercelDefaults(env) {
 }
 
 /**
+ * Christmas Mode is free for every reader. CHRISTMAS_PAID=true locks it again until a purchase is verified; only
+ * turn that on once a payment provider is connected (see account.js).
+ */
+export const christmasIsFree = () => process.env.CHRISTMAS_PAID !== 'true';
+
+/**
  * Things that are fine on a laptop but wrong on a live server. The server prints them on start in production.
  * @param {NodeJS.ProcessEnv} env
  * @returns {string[]}

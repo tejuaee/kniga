@@ -2,9 +2,10 @@ import { useState } from 'react';
 
 const STAR = 'M12 2.5l2.94 6.1 6.56.9-4.78 4.6 1.17 6.5L12 17.4l-5.89 3.2 1.17-6.5L2.5 9.5l6.56-.9z';
 
+/** `data-fill` (0, 0.5 or 1) lets Christmas Mode draw ornaments instead (christmas.css). */
 function Star({ fill, size }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="star">
+    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className="star" data-fill={fill}>
       <path d={STAR} className="star__empty" />
       {fill > 0 && (
         <path d={STAR} className="star__full" style={fill === 0.5 ? { clipPath: 'inset(0 50% 0 0)' } : undefined} />

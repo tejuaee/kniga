@@ -1,14 +1,16 @@
 import { describe, test, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { api } from '../api';
 import { AppearanceCard } from './Appearance';
 
 vi.mock('../api', () => ({ api: vi.fn(), ApiError: class extends Error {} }));
-vi.mock('../auth', () => ({
-  useAuth: () => ({ user: { theme: 'light', christmasUnlocked: false }, refresh: vi.fn() }),
-}));
+const user = vi.hoisted(() => ({ theme: 'light', christmasUnlocked: false }));
+vi.mock('../auth', () => ({ useAuth: () => ({ user, refresh: vi.fn() }) }));
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  user.christmasUnlocked = false;
+});
 
 /** @param {object} offer what GET /account/christmas-mode answers */
 function withOffer(offer) {
@@ -29,4 +31,13 @@ describe('<AppearanceCard> Christmas offer', () => {
     const buy = await screen.findByRole('button', { name: /\$1\.00/ });
     expect(buy.hasAttribute('disabled')).toBe(false);
   });
+});
+
+test('free Christmas Mode: no price or offer anywhere, and choosing the tile switches to it', async () => {
+  user.christmasUnlocked = true;
+  withOffer({ unlocked: true, checkoutAvailable: false });
+  render(<AppearanceCard />);
+  expect(screen.queryByText(/\$1/)).toBeNull();
+  fireEvent.click(screen.getByRole('radio', { name: 'Christmas' }));
+  await waitFor(() => expect(api).toHaveBeenCalledWith('/account/theme', 'PUT', { theme: 'christmas' }));
 });

@@ -21,7 +21,7 @@ import {
 // Changing the password, the email, or deleting the account needs the current password — unless the account
 // has none yet (created with Google), in which case setting a first password needs nothing extra.
 
-/** Christmas Mode costs $1.00, once. */
+/** What Christmas Mode costs, once, when CHRISTMAS_PAID=true. It is free otherwise. */
 export const CHRISTMAS_PRICE_CENTS = 100;
 
 /**
@@ -119,8 +119,8 @@ export function accountRouter(db, { devUnlock = false } = {}) {
   );
 
   // Delete the account and everything in it. Type the username to confirm, plus the password if there is one.
-  // ---------- Christmas Mode: a $1 one-time theme.
-  // Unlocking happens only when a payment is verified on the server (users.christmas_unlocked_at).
+  // ---------- Christmas Mode: free for everyone, unless CHRISTMAS_PAID=true makes it a $1 one-time theme.
+  // Then unlocking happens only when a payment is verified on the server (users.christmas_unlocked_at).
   // No payment provider is connected yet, so checkout answers 501 and nothing is ever unlocked without one.
   // To connect one: create a one-time $1 checkout here (e.g. Stripe Checkout, client_reference_id = user id),
   // then in its verified webhook run `UPDATE users SET christmas_unlocked_at = ? WHERE id = ?`.
@@ -161,7 +161,7 @@ export function accountRouter(db, { devUnlock = false } = {}) {
     );
   }
 
-  // The theme: light, dark (free) or christmas (once bought). Saved on the account, so it follows the reader
+  // The theme: light, dark or christmas. Saved on the account, so it follows the reader
   // to every device.
   r.put(
     '/theme',

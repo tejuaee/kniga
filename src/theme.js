@@ -1,5 +1,5 @@
-// Themes: light (the regular design), dark (free) and christmas (paid; see christmas.css and dark.css).
-// Which one is on comes from the server (user.theme; 'christmas' only once a purchase is verified there).
+// Themes: light (the regular design), dark and christmas (see dark.css and christmas.css).
+// Which one is on comes from the server (user.theme).
 // localStorage only remembers the last answer so a reload doesn't flash the light design first;
 // /auth/me then decides, and a stale or edited value is replaced.
 

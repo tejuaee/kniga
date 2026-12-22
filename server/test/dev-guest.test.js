@@ -10,7 +10,9 @@ test('dev guest login is not mounted unless devGuest is enabled', async () => {
   assert.equal(r.status, 404);
 });
 
-test('the free Christmas Mode unlock is not mounted unless devGuest is enabled', async () => {
+test('CHRISTMAS_PAID: the free unlock is not mounted unless devGuest is enabled', async (t) => {
+  process.env.CHRISTMAS_PAID = 'true';
+  t.after(() => delete process.env.CHRISTMAS_PAID);
   const api = await srv.signup('jingle_d');
   assert.equal((await api('/account/christmas-mode/dev-unlock', 'POST', {})).status, 404);
   assert.equal((await api('/account/christmas-mode')).body.devUnlock, false);

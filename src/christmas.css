@@ -1,7 +1,7 @@
 /*
  * KNIGA — Christmas Mode (the "December Edition").
  *
- * A paid, optional theme. Every rule here is scoped to html[data-theme='christmas'], so the regular KNIGA
+ * An optional theme. Every rule here is scoped to html[data-theme='christmas'], so the regular KNIGA
  * design in styles.css is untouched when it is off. Nothing in the markup moves: only colour, type, surfaces
  * and the atmosphere behind them change.
  *
@@ -35,7 +35,7 @@ html[data-theme='christmas'] {
   --field: rgb(255 255 255 / 0.04);
   --line: var(--x-hairline);
   --text: #bdb6aa;
-  --muted: #878278;
+  --muted: #a19b90;
   --head: var(--x-cream);
   --accent: var(--x-brass);
   --accent-ink: var(--x-brass-soft);
@@ -330,7 +330,7 @@ html[data-theme='christmas'] .action-panel {
   border-color: rgb(255 255 255 / 0.08);
   box-shadow: var(--shadow-soft);
 }
-html[data-theme='christmas'] .profile-stats dd,
+html[data-theme='christmas'] .profile-stats__n,
 html[data-theme='christmas'] .profile-stats strong {
   font-family: var(--x-display);
   color: var(--head);
@@ -378,17 +378,34 @@ html[data-theme='christmas'] .diary__day {
   font-family: var(--x-display);
   font-weight: 400;
 }
-html[data-theme='christmas'] .star__full {
-  fill: #c2a970;
-}
-html[data-theme='christmas'] .action-panel .star__empty,
-html[data-theme='christmas'] .stars--full .star__empty {
-  fill: rgb(255 255 255 / 0.1);
-}
 html[data-theme='christmas'] hr {
   border: 0;
   height: 1px;
   background: var(--x-hairline);
+}
+
+/* Boxes that have a light colour of their own in styles.css. */
+html[data-theme='christmas'] .notification--unread {
+  background: rgb(180 159 120 / 0.1);
+}
+html[data-theme='christmas'] .form-error {
+  background: rgb(194 123 110 / 0.14);
+  color: #dfa598;
+}
+html[data-theme='christmas'] .settings-card--danger {
+  border-color: rgb(194 123 110 / 0.35);
+}
+html[data-theme='christmas'] .status-pill--pending {
+  background: rgb(180 159 120 / 0.2);
+  color: var(--x-brass-soft);
+}
+html[data-theme='christmas'] .status-pill--approved {
+  background: rgb(77 106 92 / 0.4);
+  color: #b9d3c5;
+}
+html[data-theme='christmas'] .status-pill--rejected {
+  background: rgb(194 123 110 / 0.18);
+  color: #dfa598;
 }
 
 /* ---------- book covers: muted cloth bindings with soft foil lettering */
@@ -506,8 +523,8 @@ html[data-theme='christmas'] .action-panel .toggle::before {
   height: 32px;
   background: url('./assets/christmas/ornament-off.svg') center / contain no-repeat;
   transform-origin: 50% 0;
-  opacity: 0.5;
-  filter: saturate(0.6);
+  opacity: 0.75;
+  filter: saturate(0.75);
   transition: opacity 0.2s;
 }
 html[data-theme='christmas'] .action-panel .toggle:hover::before {
@@ -531,6 +548,34 @@ html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-w
 html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-want) span {
   color: var(--text);
 }
+/* Ratings are gold ornaments (halves are half filled) and likes are red ones. The drawn star or heart stays in the
+   page, hidden, so sizes, clicks and labels don't change. */
+html[data-theme='christmas'] :is(.star, .heart, .like-icon, .like-btn svg) {
+  background: url('./assets/christmas/bauble-off.svg') center / contain no-repeat;
+}
+html[data-theme='christmas'] :is(.star, .heart, .like-icon, .like-btn svg) path {
+  visibility: hidden;
+}
+html[data-theme='christmas'] .star[data-fill='1'] {
+  background-image: url('./assets/christmas/bauble-full.svg');
+}
+html[data-theme='christmas'] .star[data-fill='0.5'] {
+  background-image: url('./assets/christmas/bauble-half.svg');
+}
+html[data-theme='christmas'] :is(.heart, .like-icon--on, .like-btn.is-on svg) {
+  background-image: url('./assets/christmas/bauble-like.svg');
+}
+/* Like the stars, small read-only ratings don't show the empty ones. */
+html[data-theme='christmas'] .stars:not(.stars--full) .star[data-fill='0'] {
+  background-image: none;
+}
+html[data-theme='christmas'] .action-panel .stars .star[data-fill='0'] {
+  background-image: url('./assets/christmas/bauble-off.svg');
+}
+html[data-theme='christmas'] .like-btn:hover svg {
+  transform-origin: 50% 0;
+  animation: xmas-swing 0.9s ease-in-out;
+}
 @keyframes xmas-swing {
   0% {
     transform: rotate(0);
@@ -549,12 +594,14 @@ html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-w
   }
 }
 html[data-theme='christmas'] .star-input__star {
+  transform-origin: 50% 0;
   transition: transform 0.15s;
 }
 html[data-theme='christmas'] .star-input__star:hover {
   transform: scale(1.1);
 }
 @media (prefers-reduced-motion: reduce) {
+  html[data-theme='christmas'] .like-btn svg,
   html[data-theme='christmas'] .action-panel .toggle::before {
     animation: none !important;
   }

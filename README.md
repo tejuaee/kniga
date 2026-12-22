@@ -63,7 +63,7 @@ critic and an admin (password `kniga2026` for all; log in as `saraa`, `dulmaa_cr
 | **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status. Approved critics get a badge next to their name                               |
 | **Admin**         | Approve or reject critic requests (the reader is notified), find and delete inappropriate comments, make readers Patrons                                                                   |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
-| **Themes**        | Light, a free Dark theme, and Christmas Mode ($1 once; not on sale until a payment provider is connected). Saved on the account, so every device follows it                                |
+| **Themes**        | Light, Dark and Christmas (snow, a fir branch, and ornaments for ratings and likes), free for everyone. Saved on the account, so every device follows it                                   |
 
 ---
 

@@ -94,14 +94,14 @@ UC numbers are the ones in the UML use case document; rows without one are featu
 
 ## 7. Settings (week 13)
 
-| ID  | Steps                                                            | Expected                                                                              | Result | Issue |
-| --- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------ | ----- |
-| 7.1 | Change password (wrong current password first)                   | Asks for the current one; other browsers get logged out                               |        |       |
-| 7.2 | Change email                                                     | Confirmation sent to the new address; old address can't log in                        |        |       |
-| 7.3 | Change username to a taken one, then a free one                  | Taken: refused. Free: profile URL changes                                             |        |       |
-| 7.4 | Delete the account (type the username)                           | Logged out; profile, entries, lists, comments gone; others' counts update             |        |       |
-| 7.5 | Settings → Appearance → Dark; reload; log in on a second browser | Dark everywhere, after reload and on the other browser; Light again after logging out |        |       |
-| 7.6 | Christmas tile without buying it                                 | Shows the $1 offer; the button says "Not on sale yet"; the theme can't be turned on   |        |       |
+| ID  | Steps                                                            | Expected                                                                                  | Result | Issue |
+| --- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------ | ----- |
+| 7.1 | Change password (wrong current password first)                   | Asks for the current one; other browsers get logged out                                   |        |       |
+| 7.2 | Change email                                                     | Confirmation sent to the new address; old address can't log in                            |        |       |
+| 7.3 | Change username to a taken one, then a free one                  | Taken: refused. Free: profile URL changes                                                 |        |       |
+| 7.4 | Delete the account (type the username)                           | Logged out; profile, entries, lists, comments gone; others' counts update                 |        |       |
+| 7.5 | Settings → Appearance → Dark; reload; log in on a second browser | Dark everywhere, after reload and on the other browser; Light again after logging out     |        |       |
+| 7.6 | Settings → Appearance → Christmas; open a book page; reload      | Snow and fir branch, ornaments on the book page; still on after reload; no price anywhere |        |       |
 
 ## 8. Critics and admin (weeks 13–14)
 

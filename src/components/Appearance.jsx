@@ -32,7 +32,7 @@ function useTheme() {
 }
 
 /**
- * Light / Dark / Christmas for the avatar menu and the phone menu. Christmas shows once it is unlocked.
+ * Light / Dark / Christmas for the avatar menu and the phone menu. Christmas is left out while it is locked.
  * @param {{ menuitem?: boolean }} props
  */
 export function ThemeMenuPicker({ menuitem = false }) {
@@ -106,7 +106,7 @@ function ChristmasPreview() {
   );
 }
 
-/** Settings → Appearance: Light, Dark (free) or Christmas ($1 once, then yours to switch to whenever). */
+/** Settings → Appearance: Light, Dark or Christmas. The $1 offer only shows when the server says it's locked. */
 export function AppearanceCard() {
   const { user, refresh } = useAuth();
   const { theme, busy: switching, choose } = useTheme();
@@ -197,7 +197,7 @@ export function AppearanceCard() {
               </span>
               <span className="theme-tile__name">
                 {t.label}
-                {t.id === 'christmas' && <span className="xmas-premium">{locked ? '$1' : '✦ Yours'}</span>}
+                {locked && <span className="xmas-premium">$1</span>}
               </span>
             </button>
           );

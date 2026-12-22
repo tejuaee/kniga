@@ -21,7 +21,7 @@ export function AuthProvider({ children }) {
       .finally(() => setLoading(false));
   }, [refresh]);
 
-  // The theme follows the account (light when signed out); Christmas only while the server says it's bought.
+  // The theme follows the account (light when signed out).
   useEffect(() => {
     if (!loading) applyTheme(user?.theme ?? 'light');
   }, [user, loading]);

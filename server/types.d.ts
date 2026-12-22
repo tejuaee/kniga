@@ -75,9 +75,9 @@ export interface PublicUser {
   /** Profile cover picture; only Patrons have one. */
   coverUrl: string | null;
   patron: boolean;
-  /** The theme the reader chose; 'christmas' only while it is unlocked. */
+  /** The theme the reader chose. */
   theme: 'light' | 'dark' | 'christmas';
-  /** Christmas Mode was bought (verified server-side). */
+  /** Christmas Mode can be used: always while it is free, else once bought (verified server-side). */
   christmasUnlocked: boolean;
   role: string;
   emailVerified: boolean;
