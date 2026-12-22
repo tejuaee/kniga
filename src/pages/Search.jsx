@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { Cover } from '../components/Cover';
 import { SearchIcon } from '../components/Icons';
+import { OpenLibrarySearch } from '../components/OpenLibrarySearch';
 import { ReaderList, setFollowing } from '../components/ReaderList';
 import { EmptyState, Loading } from '../components/States';
 
@@ -53,6 +54,7 @@ export function Search() {
             books: b.results,
             page: 1,
             hasMore: b.hasMore,
+            catalog: b.source === 'catalog',
             note:
               b.warning ??
               (b.source === 'openlibrary' && b.results.length ? 'Not in Kniga yet — found on Open Library.' : null),
@@ -195,6 +197,15 @@ export function Search() {
                   onFollowChange={(u, f) => setResults({ ...results, readers: setFollowing(results.readers, u, f) })}
                 />
               </section>
+            )}
+
+            {results.tab === 'books' && results.catalog && results.books.length > 0 && !results.hasMore && (
+              <OpenLibrarySearch
+                key={q.trim()}
+                query={q.trim()}
+                shown={results.books}
+                onFound={(books) => setResults({ ...results, books: [...results.books, ...books] })}
+              />
             )}
 
             {results.hasMore && (

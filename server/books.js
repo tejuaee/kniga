@@ -6,7 +6,8 @@ import { requireAuth, currentUser } from './auth.js';
 import { FEATURED_TITLES } from './seed-books.js';
 import { listEntries } from './logs.js';
 import { SELECT_ENTRY_WITH_USER, entriesWithSocial } from './social.js';
-import { searchDocs, coverUrl, workId } from './open-library.js';
+import { searchDocs, coverUrl, workId, cached } from './open-library.js';
+import { createLimiter } from './rate-limit.js';
 
 export const REVIEW_PAGE = 10;
 export const SEARCH_PAGE = 20;
@@ -33,34 +34,35 @@ export const toBook = (b) => ({
   pageCount: b.page_count,
 });
 
+const findDocs = cached((q) => searchDocs({ q, limit: '10' }));
+
 /**
  * UC-02 alternative flow 2a: look the title up in Open Library and save hits into the catalog.
  * @type {OpenLibrarySearch}
  */
 async function searchOpenLibrary(db, q) {
-  const docs = await searchDocs({ q, limit: '10' });
-  const results = [];
-  for (const d of docs) {
-    if (!d.key || !d.title) continue;
-    const olid = workId(d.key);
-    await db.run(
-      `INSERT INTO books (title, author, cover_url, published_year, isbn, open_library_id, page_count)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (open_library_id) DO NOTHING`,
-      [
-        d.title,
-        d.author_name?.[0] ?? '',
-        coverUrl(d.cover_i),
-        d.first_publish_year ?? null,
-        d.isbn?.[0] ?? null,
-        olid,
-        d.number_of_pages_median ?? null,
-      ],
-    );
-    const saved = await db.get('SELECT * FROM books WHERE open_library_id = ?', [olid]);
-    if (saved) results.push(saved);
-  }
-  return results;
+  const docs = (await findDocs(q.toLowerCase())).filter((d) => d.key && d.title);
+  const saved = await Promise.all(
+    docs.map(async (d) => {
+      const olid = workId(d.key ?? '');
+      await db.run(
+        `INSERT INTO books (title, author, cover_url, published_year, isbn, open_library_id, page_count)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT (open_library_id) DO NOTHING`,
+        [
+          d.title,
+          d.author_name?.[0] ?? '',
+          coverUrl(d.cover_i),
+          d.first_publish_year ?? null,
+          d.isbn?.[0] ?? null,
+          olid,
+          d.number_of_pages_median ?? null,
+        ],
+      );
+      return db.get('SELECT * FROM books WHERE open_library_id = ?', [olid]);
+    }),
+  );
+  return saved.filter((b) => b !== undefined);
 }
 
 /**
@@ -82,6 +84,7 @@ async function getStatus(db, userId, bookId) {
 export function booksRouter(db, opts = {}) {
   const r = Router();
   const olSearch = opts.openLibrary ?? searchOpenLibrary;
+  const olLimiter = createLimiter(60, 10 * 60 * 1000); // lookups per visitor; catalog searches aren't limited
 
   // Login page shelf
   r.get(
@@ -97,6 +100,7 @@ export function booksRouter(db, opts = {}) {
   );
 
   // UC-02: search by title, author or ISBN. Catalog results come SEARCH_PAGE at a time (?page=2, 3, …).
+  // Open Library is asked when the catalog has nothing, or with ?source=openlibrary ("not the book you meant?").
   r.get(
     '/search',
     h(async (req, res) => {
@@ -107,20 +111,24 @@ export function booksRouter(db, opts = {}) {
       if (q.length < 2) return void res.json({ results: [], source: 'catalog', hasMore: false });
 
       const like = `%${escapeLike(q)}%`;
-      const catalog = await db.all(
-        `SELECT * FROM books
+      const askOpenLibrary = req.query.source === 'openlibrary';
+      const catalog = askOpenLibrary
+        ? []
+        : await db.all(
+            `SELECT * FROM books
          WHERE lower(title) LIKE lower(?) ESCAPE '\\' OR lower(author) LIKE lower(?) ESCAPE '\\' OR isbn = ?
          ORDER BY (lower(title) LIKE lower(?) ESCAPE '\\') DESC, title, id
          LIMIT ${SEARCH_PAGE + 1} OFFSET ${(page - 1) * SEARCH_PAGE}`,
-        [like, like, q.replace(/[-\s]/g, ''), `${escapeLike(q)}%`],
-      );
-      if (catalog.length || page > 1)
+            [like, like, q.replace(/[-\s]/g, ''), `${escapeLike(q)}%`],
+          );
+      if (catalog.length || (page > 1 && !askOpenLibrary))
         return void res.json({
           results: catalog.slice(0, SEARCH_PAGE).map(toBook),
           source: 'catalog',
           hasMore: catalog.length > SEARCH_PAGE,
         });
 
+      olLimiter.check(req.ip ?? 'unknown');
       try {
         const found = await olSearch(db, q);
         res.json({ results: found.map(toBook), source: 'openlibrary', hasMore: false });
@@ -130,7 +138,8 @@ export function booksRouter(db, opts = {}) {
           results: [],
           source: 'catalog',
           hasMore: false,
-          warning: "Open Library isn't responding right now, so only Kniga's catalog was searched.",
+          warning:
+            "Open Library isn't responding right now, so only Kniga's catalog was searched. Try again in a minute.",
         });
       }
     }),

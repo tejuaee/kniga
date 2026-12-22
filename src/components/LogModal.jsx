@@ -5,6 +5,7 @@ import { StarInput } from './Stars';
 import { TagInput } from './TagInput';
 import { HeartIcon, SearchIcon } from './Icons';
 import { Modal } from './Modal';
+import { OpenLibrarySearch } from './OpenLibrarySearch';
 
 /**
  * The Letterboxd-style "I read…" dialog (UC-05, 06, 07, 09).
@@ -49,6 +50,7 @@ export function BookSearch({
   const [results, setResults] = useState([]);
   const [state, setState] = useState('idle');
   const [note, setNote] = useState(null);
+  const [fromCatalog, setFromCatalog] = useState(false);
   const inputRef = useRef(null);
 
   useEffect(() => inputRef.current?.focus(), []);
@@ -67,6 +69,7 @@ export function BookSearch({
         const r = await api(`/books/search?q=${encodeURIComponent(query)}`);
         if (ctrl.cancelled) return;
         setResults(r.results);
+        setFromCatalog(r.source === 'catalog');
         setNote(
           r.warning ??
             (r.source === 'openlibrary' && r.results.length ? 'Not in Kniga yet — found on Open Library.' : null),
@@ -116,6 +119,14 @@ export function BookSearch({
           </li>
         ))}
       </ul>
+      {state === 'done' && fromCatalog && results.length > 0 && (
+        <OpenLibrarySearch
+          key={q.trim()}
+          query={q.trim()}
+          shown={results}
+          onFound={(books) => setResults([...books, ...results])}
+        />
+      )}
       {state === 'done' && results.length === 0 && !note && <p className="hint">No results found.</p>}
       {state === 'loading' && <p className="hint">Searching…</p>}
     </div>
