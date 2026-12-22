@@ -33,3 +33,5 @@ What landed on `main` each week (from the git history). Details are in the pull 
 
 - Final report (PDF) and README for the hand-off (#38, #39).
 - Free Dark theme and Christmas Mode; `npm run demo` for presentation data (#41).
+- The API runs on Vercel next to the web app; request log, comment and resend limits, Open Library cache; search can
+  always ask Open Library; `npm run backup` / `restore` work again; text contrast meets WCAG AA.

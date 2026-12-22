@@ -53,7 +53,7 @@ critic and an admin (password `kniga2026` for all; log in as `saraa`, `dulmaa_cr
 | Area              | What you can do                                                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google, change username / email / password, delete the account |
-| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                                                                                 |
+| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library, and you can always ask it for more; what it finds is saved to the catalog                                   |
 | **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                                                                                      |
 | **Diary**         | Every log grouped by month, filterable by year, editable and deletable, 50 at a time                                                                                                       |
 | **Book page**     | Reader average (one active rating per reader), critics' and members' averages apart, reader count, everyone's reviews (newest or most liked, 10 at a time), your own history, Want to read |
@@ -88,7 +88,7 @@ flowchart LR
   UI -- "fetch /api/* (JSON, session cookie)" --> MW
   DB --> SQLite[("SQLite<br/>node:sqlite")]
   DB -.-> PG[("Postgres<br/>(DB_CLIENT=postgres)")]
-  OL -- "search.json, 5 s timeout" --> OpenLib["openlibrary.org"]
+  OL -- "search.json, 10 s timeout, cached for an hour" --> OpenLib["openlibrary.org"]
 ```
 
 In development, Vite serves the app on :5173 and proxies `/api` to Express on :3001. In production
@@ -113,6 +113,7 @@ server/
   social.js         feed, likes / dislikes, comments, notifications
   open-library.js   the only module that talks to openlibrary.org
   http.js           HttpError, async handler wrapper h(), parseId(), error handler
+  request-log.js    one JSON log line per API request in production
   db/               adapters (sqlite.js, postgres.js), schemas, openDb(), one(), count()
   types.d.ts        shared types for JSDoc (Db, Row, PublicUser, AppOptions …)
   test/             node:test suites + harness.js (in-memory app per file)
@@ -120,6 +121,7 @@ src/
   pages/            one component per route
   components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx
   api.js            fetch wrapper → ApiError with field errors
+api/index.js        the same API as one Vercel function (vercel.json)
 scripts/            Python generators for the ASCII-book SVGs in docs/
 design/             Figma links for the current screens (README) and the original profile mockup
 ```
@@ -228,7 +230,7 @@ Copy `.env.example` to `.env`. Every variable is optional.
 | `DATABASE_URL`  | (none)                  | Postgres connection string            |
 | `APP_URL`       | `http://localhost:5173` | Base URL used in email links          |
 
-Going online (Render, Postgres, real email, daily backups) needs a few more: `TRUST_PROXY`, `MAIL_FROM`,
+Going online (Vercel or Render, Postgres, real email, daily backups) needs a few more: `TRUST_PROXY`, `MAIL_FROM`,
 `RESEND_API_KEY` or `BREVO_API_KEY`, `DATABASE_SSL`. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Commands
