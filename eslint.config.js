@@ -24,7 +24,7 @@ export default [
 
   // API server and scripts (Node)
   {
-    files: ['server/**/*.js', '*.config.js'],
+    files: ['server/**/*.js', 'api/**/*.js', '*.config.js'],
     languageOptions: { globals: globals.node, ecmaVersion: 2023, sourceType: 'module' },
   },
 

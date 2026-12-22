@@ -7,6 +7,6 @@
     "types": ["node"],
     "strict": true
   },
-  "include": ["server/**/*.js"],
+  "include": ["server/**/*.js", "api/**/*.js"],
   "exclude": ["server/test/**"]
 }

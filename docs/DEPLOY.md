@@ -4,7 +4,36 @@ The whole site is one Node server (API + built web app) and one Postgres databas
 for [Render](https://render.com); any host that runs `npm ci && npm run build` and `npm start` with the same
 environment variables works too.
 
-## 1. Server and database (Render)
+There are two ways to host it. **Vercel** (section 1a) is where https://kniga-cyan.vercel.app already lives and redeploys
+on every merge to `main`. **Render** (section 1b) runs it as one ordinary server. Use one of them.
+
+## 1a. Vercel (with the Supabase database)
+
+`vercel.json` builds the web app and sends every `/api/*` request to one function, `api/index.js`, which runs the same
+Express app as `npm start`. The function needs a database, so set this once:
+
+1. Supabase → the project → **Connect** → **Transaction pooler** → copy the connection string (port **6543**) and put
+   your database password in it. The transaction pooler is the one made for functions.
+2. Vercel → the kniga project → **Settings → Environment Variables**, for **Production**:
+
+   | Variable                                    | Value                                                    |
+   | ------------------------------------------- | -------------------------------------------------------- |
+   | `DATABASE_URL`                              | the connection string from step 1 (**required**)         |
+   | `MAIL_FROM` + `RESEND_API_KEY`              | real email, see section 2; without it nobody gets a link |
+   | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` | only for "Continue with Google"                          |
+
+   `APP_URL`, `DB_CLIENT` and `TRUST_PROXY` are filled in by themselves (`applyVercelDefaults` in `server/config.js`).
+
+3. **Deployments → ⋯ → Redeploy**, because variables only apply to new deployments.
+4. Check: `https://<your-site>/api/health` answers `{"ok":true,"database":"postgres"}`. A 503 means the function runs
+   but can't reach the database; the reason is in Vercel → **Logs**.
+5. Google sign-in and the admin role: steps 5 and 6 of section 1b, with the Supabase connection string.
+
+Good to know: each running function instance counts rate limits on its own, so under load the real limits are a little
+higher than on one server. Vercel refuses request bodies over 4.5 MB; the picture editor sends a smaller, cropped
+picture, so this only affects files sent straight to the API.
+
+## 1b. Server and database (Render)
 
 1. Render → **New → Blueprint** → connect the GitHub repository → it finds `render.yaml`.
 2. It asks for the variables marked `sync: false`:
@@ -71,10 +100,10 @@ with a passphrase, and keeps it for 30 days as a workflow artifact.
 Set it up once, in GitHub → the repository → **Settings → Secrets and variables → Actions → New repository
 secret**:
 
-| Secret                | Value                                                                      |
-| --------------------- | -------------------------------------------------------------------------- |
-| `BACKUP_DATABASE_URL` | Render → kniga-db → Connections → **External** Database URL                |
-| `BACKUP_PASSPHRASE`   | A long random password. Keep a copy outside GitHub: without it, no restore |
+| Secret                | Value                                                                       |
+| --------------------- | --------------------------------------------------------------------------- |
+| `BACKUP_DATABASE_URL` | Render's **External** Database URL, or Supabase's **Session pooler** string |
+| `BACKUP_PASSPHRASE`   | A long random password. Keep a copy outside GitHub: without it, no restore  |
 
 Then **Actions → Backup → Run workflow** once, and check that the run has a `kniga-….json.gz.gpg` artifact.
 
@@ -106,7 +135,13 @@ Then **Actions → Backup → Run workflow** once, and check that the run has a 
 
 **Done when:** the Backup workflow has a green run with an artifact, and step 3 has been done once from it.
 
-## 5. Indexes
+## 5. The log
+
+Online, the server writes one JSON line per API request: time, request id, method, path, status, milliseconds and user
+id. When something breaks, the error is printed as `❌ POST /api/logs [<request id>]` with its stack, and the same id is
+in the response's `X-Request-Id` header. Passwords, tokens, query strings and email addresses are not in these lines.
+
+## 6. Indexes
 
 The schema adds indexes for the pages that page through many rows: the feed (`log_entries (user_id, id)`), a book's
 reviews (`log_entries (book_id, id)`), the front page's newest reviews (`log_entries (created_at)`), a book's reader
@@ -120,6 +155,7 @@ They are created on start, so nothing needs to be run by hand.
 | ------------------------------------------- | ------------------------------ | -------------------------------------------------- |
 | `DB_CLIENT`                                 | `postgres`                     | Which database                                     |
 | `DATABASE_URL`                              | from Render                    | Postgres connection string                         |
+| `DATABASE_POOL_MAX`                         | (unset)                        | Connections per server (10; 3 on Vercel)           |
 | `DATABASE_SSL`                              | (unset)                        | `false` to connect without TLS, `true` to force it |
 | `APP_URL`                                   | `https://<your-site>`          | Links in emails, Google redirect                   |
 | `TRUST_PROXY`                               | `1`                            | Number of proxies in front of the app              |
