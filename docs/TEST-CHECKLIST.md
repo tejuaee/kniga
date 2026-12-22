@@ -20,20 +20,20 @@ UC numbers are the ones in the UML use case document; rows without one are featu
 
 ## 1. Visitors and accounts (UC-01)
 
-| ID   | Steps                                                              | Expected                                                                                        | Result | Issue |
-| ---- | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------ | ----- |
-| 1.1  | Signed out, open `/` 📱                                            | Front page: what Kniga is, popular books, newest reviews (no spoilers), "Get started" → sign up |        |       |
-| 1.2  | Click a popular book on the front page                             | Sign-up page; after signing up you land on that book                                            |        |       |
-| 1.3  | Sign up with a bad email, a taken username, a short password       | Each field says what's wrong; nothing is created                                                |        |       |
-| 1.4  | Sign up properly 📱                                                | Signed in on the home page; a confirmation email arrives in Gmail (inbox, not spam)             |        |       |
-| 1.5  | Click the link in the email                                        | "Email confirmed"; the banner asking to confirm is gone                                         |        |       |
-| 1.6  | Log out, log in with the **username**, then with the **email**     | Both work; "Remember me" keeps you signed in after closing the browser                          |        |       |
-| 1.7  | Log in with a wrong password many times                            | Error each time, then "too many attempts, try later"                                            |        |       |
-| 1.8  | Forgot password → enter email → open the link → set a new password | New password works; the old one doesn't; other signed-in browsers are logged out                |        |       |
-| 1.9  | Open the same reset link again; open one older than an hour        | "This link has expired or was already used"                                                     |        |       |
-| 1.10 | Continue with Google (new account)                                 | Account created and signed in; Settings offers "set a password"                                 |        |       |
-| 1.11 | Continue with Google using the email of an existing account        | Signs into that same account (no duplicate)                                                     |        |       |
-| 1.12 | Open `/diary` while signed out                                     | Sent to log in; after logging in, back on `/diary`                                              |        |       |
+| ID   | Steps                                                              | Expected                                                                                    | Result | Issue |
+| ---- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- | ------ | ----- |
+| 1.1  | Signed out, open `/` 📱                                            | Front page: what Kniga is, popular books, newest reviews (no spoilers), "Sign up" → sign up |        |       |
+| 1.2  | Click a popular book on the front page                             | Sign-up page; after signing up you land on that book                                        |        |       |
+| 1.3  | Sign up with a bad email, a taken username, a short password       | Each field says what's wrong; nothing is created                                            |        |       |
+| 1.4  | Sign up properly 📱                                                | Signed in on the home page; a confirmation email arrives in Gmail (inbox, not spam)         |        |       |
+| 1.5  | Click the link in the email                                        | "Email confirmed"; the banner asking to confirm is gone                                     |        |       |
+| 1.6  | Log out, log in with the **username**, then with the **email**     | Both work; "Remember me" keeps you signed in after closing the browser                      |        |       |
+| 1.7  | Log in with a wrong password many times                            | Error each time, then "too many attempts, try later"                                        |        |       |
+| 1.8  | Forgot password → enter email → open the link → set a new password | New password works; the old one doesn't; other signed-in browsers are logged out            |        |       |
+| 1.9  | Open the same reset link again; open one older than an hour        | "This link has expired or was already used"                                                 |        |       |
+| 1.10 | Continue with Google (new account)                                 | Account created and signed in; Settings offers "set a password"                             |        |       |
+| 1.11 | Continue with Google using the email of an existing account        | Signs into that same account (no duplicate)                                                 |        |       |
+| 1.12 | Open `/diary` while signed out                                     | Sent to log in; after logging in, back on `/diary`                                          |        |       |
 
 ## 2. Books and search (UC-02, UC-03)
 

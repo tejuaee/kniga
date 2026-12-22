@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import { useLog } from '../log-context';
-import { api } from '../api';
+import { api, ApiError } from '../api';
 import { Logo } from './Logo';
 import { BellIcon, MenuIcon, PlusIcon, SearchIcon, XIcon } from './Icons';
 import { NOTIFICATIONS_READ } from '../pages/Notifications';
@@ -188,16 +188,22 @@ function NavSearch({ always = false }) {
 
 function VerifyBanner({ email }) {
   const [sent, setSent] = useState(false);
+  const [error, setError] = useState('');
+  const resend = () =>
+    api('/auth/resend-verification', 'POST')
+      .then(() => setSent(true))
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Could not send it. Try again.'));
   return (
     <div className="banner">
       Confirm your email — we sent a link to <strong>{email}</strong>.
       {sent ? (
         <span className="muted"> Sent again.</span>
       ) : (
-        <button className="link-btn" onClick={() => api('/auth/resend-verification', 'POST').then(() => setSent(true))}>
+        <button className="link-btn" onClick={resend}>
           Resend link
         </button>
       )}
+      {error && !sent && <span role="alert"> {error}</span>}
     </div>
   );
 }

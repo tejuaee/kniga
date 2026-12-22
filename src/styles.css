@@ -5,10 +5,10 @@
   --field: #fbf7f0;
   --line: #e4daca;
   --text: #5a6575;
-  --muted: #8a8d91;
+  --muted: #62666c;
   --head: #2f3a4a;
   --accent: #c9a97a;
-  --accent-ink: #9a7646;
+  --accent-ink: #7f5e35;
   --primary: #5b6b7f;
   --primary-hover: #4d5c6f;
   --on-primary: #fffdf8;
@@ -16,7 +16,7 @@
   --beige: #d8c3a5;
   --linen: #efe7d9;
   --heart: #d08c6a;
-  --danger: #b5543c;
+  --danger: #a84c35;
 
   --r-sm: 8px;
   --r-md: 12px;
@@ -1520,10 +1520,10 @@ img {
 .profile-stats__link:hover {
   background: var(--linen);
 }
-.profile-stats__link:hover dt {
+.profile-stats__link:hover .profile-stats__label {
   color: var(--head);
 }
-.profile-stats dd {
+.profile-stats__n {
   margin: 0;
   font-size: 24px;
   font-weight: 700;
@@ -1531,7 +1531,7 @@ img {
   color: var(--head);
   font-variant-numeric: tabular-nums;
 }
-.profile-stats dt {
+.profile-stats__label {
   font-family: var(--mono);
   font-size: 10px;
   font-weight: 500;
@@ -1675,7 +1675,7 @@ button.top4__empty:hover {
   display: block;
   font-size: 12px;
   font-weight: 600;
-  color: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Recent activity posters */
@@ -1945,7 +1945,7 @@ button.top4__empty:hover {
   .profile-stats > :nth-child(n + 4) {
     border-top: 1px solid var(--line);
   }
-  .profile-stats dt {
+  .profile-stats__label {
     white-space: normal;
     text-align: center;
   }
@@ -2408,7 +2408,7 @@ button.top4__empty:hover {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--heart);
+  background: #a84c35;
   color: #fff;
   font-size: 11px;
   font-weight: 700;
@@ -2957,7 +2957,7 @@ button.top4__empty:hover {
   font-family: var(--title);
   font-size: 96px;
   line-height: 1;
-  color: var(--beige);
+  color: var(--accent-ink);
 }
 .page-error__text {
   max-width: 50ch;
@@ -3598,4 +3598,8 @@ button.top4__empty:hover {
   .admin-item--row .btn {
     margin-left: 50px;
   }
+}
+/* Even line lengths in the landing headline, so no word sits alone on its own line. */
+.landing-hero .serif-title {
+  text-wrap: balance;
 }
