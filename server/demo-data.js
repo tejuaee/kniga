@@ -46,6 +46,7 @@ export async function seedDemo(db, { today = new Date().toISOString().slice(0, 1
   const server = createApp(db, {
     signupLimit: 1000,
     google: null,
+    payments: { mode: 'demo' },
     openLibrary: async () => {
       throw new Error('offline');
     },
@@ -94,6 +95,22 @@ export async function seedDemo(db, { today = new Date().toISOString().slice(0, 1
     await db.run('UPDATE users SET email_verified_at = ?', [new Date().toISOString()]);
     await db.run(`UPDATE users SET role = 'admin' WHERE username = ?`, [DEMO_ADMIN]);
     await db.run('UPDATE users SET is_patron = 1 WHERE username = ?', ['saraa']);
+
+    // They joined one after another over the last ten months, so the admin charts have something to show.
+    for (const [i, name] of names.toReversed().entries())
+      await db.run('UPDATE users SET created_at = ? WHERE username = ?', [
+        new Date(Date.parse(`${today}T12:00:00Z`) - i * i * 3.6 * 864e5).toISOString(),
+        name,
+      ]);
+
+    // Two readers bought a membership in the demo checkout (test payments on the admin page).
+    for (const [name, plan] of [
+      ['nomin', 'year'],
+      ['khulan', 'month'],
+    ]) {
+      const { ref } = await as[name]('/patron/checkout', 'POST', { plan });
+      await as[name]('/patron/confirm', 'POST', { ref });
+    }
 
     // Diary entries: the eight readers and the critic, one every few days going back from today.
     const rand = rng();

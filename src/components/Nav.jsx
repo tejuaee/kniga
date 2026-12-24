@@ -77,6 +77,9 @@ export function Nav() {
                 <NavLink to="/settings" role="menuitem" onClick={() => setMenu(false)}>
                   Settings
                 </NavLink>
+                <NavLink to="/patron" role="menuitem" onClick={() => setMenu(false)}>
+                  {user?.patron ? 'Your reading stats' : 'Become a Patron'}
+                </NavLink>
                 <ThemeMenuPicker menuitem />
                 {user?.role === 'admin' && (
                   <NavLink to="/admin" role="menuitem" onClick={() => setMenu(false)}>
@@ -107,6 +110,7 @@ export function Nav() {
             {user && <NavLink to={`/u/${user.username}/lists`}>Lists</NavLink>}
             <NavLink to="/notifications">Notifications</NavLink>
             <NavLink to="/settings">Settings</NavLink>
+            <NavLink to="/patron">{user?.patron ? 'Your reading stats' : 'Become a Patron'}</NavLink>
             <ThemeMenuPicker />
             {user?.role === 'admin' && <NavLink to="/admin">Admin</NavLink>}
             <button onClick={signOut}>Log out</button>

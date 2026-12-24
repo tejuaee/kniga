@@ -1,5 +1,5 @@
 // Gives a reader the admin role, so they can open /admin (critic requests, comments, Patrons).
-// There's no way to do this from the site itself, on purpose.
+// The first admin has to be made this way; after that, admins can change roles on /admin → Members.
 //
 //   npm run make-admin -- <username>            make them an admin
 //   npm run make-admin -- <username> --remove   back to a reader

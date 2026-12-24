@@ -1,4 +1,4 @@
-# Kniga — putting it online (week 14)
+# Kniga — putting it online
 
 The whole site is one Node server (API + built web app) and one Postgres database. `render.yaml` describes both
 for [Render](https://render.com); any host that runs `npm ci && npm run build` and `npm start` with the same
@@ -151,14 +151,17 @@ They are created on start, so nothing needs to be run by hand.
 
 ## Environment variables
 
-| Variable                                    | Online value                   | Purpose                                            |
-| ------------------------------------------- | ------------------------------ | -------------------------------------------------- |
-| `DB_CLIENT`                                 | `postgres`                     | Which database                                     |
-| `DATABASE_URL`                              | from Render                    | Postgres connection string                         |
-| `DATABASE_POOL_MAX`                         | (unset)                        | Connections per server (10; 3 on Vercel)           |
-| `DATABASE_SSL`                              | (unset)                        | `false` to connect without TLS, `true` to force it |
-| `APP_URL`                                   | `https://<your-site>`          | Links in emails, Google redirect                   |
-| `TRUST_PROXY`                               | `1`                            | Number of proxies in front of the app              |
-| `MAIL_FROM`                                 | `Kniga <no-reply@your-domain>` | Sender of every email                              |
-| `RESEND_API_KEY` / `BREVO_API_KEY`          | from the provider              | Real email; without one, emails go to the log      |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud              | Google sign-in                                     |
+| Variable                                    | Online value                   | Purpose                                                                                                                                     |
+| ------------------------------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DB_CLIENT`                                 | `postgres`                     | Which database                                                                                                                              |
+| `DATABASE_URL`                              | from Render                    | Postgres connection string                                                                                                                  |
+| `DATABASE_POOL_MAX`                         | (unset)                        | Connections per server (10; 3 on Vercel)                                                                                                    |
+| `DATABASE_SSL`                              | (unset)                        | `false` to connect without TLS, `true` to force it                                                                                          |
+| `APP_URL`                                   | `https://<your-site>`          | Links in emails, Google redirect                                                                                                            |
+| `TRUST_PROXY`                               | `1`                            | Number of proxies in front of the app                                                                                                       |
+| `MAIL_FROM`                                 | `Kniga <no-reply@your-domain>` | Sender of every email                                                                                                                       |
+| `RESEND_API_KEY` / `BREVO_API_KEY`          | from the provider              | Real email; without one, emails go to the log                                                                                               |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | from Google Cloud              | Google sign-in                                                                                                                              |
+| `STRIPE_SECRET_KEY`                         | `sk_live_…` or `sk_test_…`     | Sells Patron memberships through Stripe Checkout. In Stripe → Webhooks, send `checkout.session.completed` to `<APP_URL>/api/patron/webhook` |
+| `PAYMENTS_DEMO`                             | (unset)                        | `true` turns on the test checkout: anyone can become a Patron without paying. For demos only; ignored when a Stripe key is set              |
+| `CHRISTMAS_PAID`                            | (unset)                        | `true` locks Christmas Mode until a verified $1 purchase; leave unset and it is free for everyone                                           |

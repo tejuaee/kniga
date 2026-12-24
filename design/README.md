@@ -40,6 +40,7 @@ reference for them.
 | Dialog / Profile cover (crop, preview)  | `src/components/ImageEditor.jsx` (`kind="cover"`)        | Code done   |
 | Dialog / Covers are for Patrons         | `PatronNotice` in `src/pages/Profile.jsx`                | Code done   |
 | Desktop + Phone / Profile with cover    | `ProfileHeader` in `src/pages/Profile.jsx`, `.profile-cover` | Code done   |
+| Settings / Appearance (Light, Dark, Christmas) | `src/components/Appearance.jsx`, `src/dark.css`, `src/christmas.css` | Code done   |
 
 All use the existing tokens and components (Button, Badge, Book cover), so the Figma frames can be drawn from the
 running app.

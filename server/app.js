@@ -15,6 +15,7 @@ import { accountRouter } from './account.js';
 import { criticsRouter } from './critics.js';
 import { landingRouter } from './landing.js';
 import { adminRouter } from './admin.js';
+import { patronRouter, paymentsFromEnv } from './payments.js';
 import { pictureUploadsRouter, pictureRemovalRouter } from './pictures.js';
 import { trustProxySetting } from './config.js';
 import { createLimiter } from './rate-limit.js';
@@ -87,6 +88,7 @@ export function createApp(db, opts = {}) {
   api.use('/critic-requests', criticsRouter(db));
   api.use('/landing', landingRouter(db)); // public front page for signed-out visitors
   api.use('/admin', adminRouter(db));
+  api.use('/patron', patronRouter(db, opts.payments === undefined ? paymentsFromEnv(opts.devGuest) : opts.payments));
   api.use(socialRouter(db, commentLimiter)); // /feed, /entries, /comments, /notifications
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);

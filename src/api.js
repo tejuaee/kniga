@@ -1,7 +1,7 @@
 // Talks to the Kniga API. Shapes the API sends back (camelCase):
 //
 //   User    { id, username, email, bio, avatarUrl, role, emailVerified, hasPassword, createdAt }
-//           + coverUrl, patron once the Patron backend lands (profile cover picture; only Patrons can set one)
+//           + coverUrl, patron (profile cover picture; only Patrons can set one)
 //   Book    { id, title, author, coverUrl, year, isbn?, openLibraryId?, description?, pageCount? }
 //   Entry   { id, book, readOn, rating, review, hasSpoiler, isReread, liked, tags: [names], createdAt, updatedAt }
 //   Reader  { username, bio, avatarUrl, role, books, isFollowing }      (search results, follower lists)

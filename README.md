@@ -8,7 +8,7 @@
   <a href="https://github.com/tejuaee/kniga/actions/workflows/ci.yml"><img src="https://github.com/tejuaee/kniga/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/node-%E2%89%A522.13-3c873a" alt="Node 22.13+">
   <img src="https://img.shields.io/badge/types-tsc%20strict%20(JSDoc)-3178c6" alt="Type-checked with tsc">
-  <img src="https://img.shields.io/badge/API%20coverage-97%25-brightgreen" alt="API line coverage 97%">
+  <img src="https://img.shields.io/badge/API%20coverage-98%25-brightgreen" alt="API line coverage 98%">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license"></a>
 </p>
 
@@ -36,7 +36,7 @@ npm run dev
 ```
 
 1. Open **http://localhost:5173**.
-2. Click **Continue as dev guest** to look around straight away, or create an account. In development the
+2. Click **Continue as dev guest** (or **dev admin**, for `/admin`) to look around straight away, or create an account. In development the
    confirmation link is **printed in the API terminal** instead of emailed.
 3. Search for a book, log it, rate it, and open your profile.
 
@@ -59,9 +59,10 @@ critic and an admin (password `kniga2026` for all; log in as `saraa`, `dulmaa_cr
 | **Book page**     | Reader average (one active rating per reader), critics' and members' averages apart, reader count, everyone's reviews (newest or most liked, 10 at a time), your own history, Want to read |
 | **Profile**       | Stats, ratings histogram, top tags, Top 4 favourites, recent activity and reviews, profile photo, and a cover picture for Patrons                                                          |
 | **Lists**         | Public or private ordered lists (up to 500 books), with reordering, likes, comments, and "Add to list" from any book page                                                                  |
-| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments (on reviews and lists) and follows                                           |
+| **Social**        | Follow readers, an activity feed, like or dislike reviews, comment, and get notifications for likes, comments (on reviews and lists), follows and critic decisions                         |
 | **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status. Approved critics get a badge next to their name                               |
-| **Admin**         | Approve or reject critic requests (the reader is notified), find and delete inappropriate comments, make readers Patrons                                                                   |
+| **Admin**         | Statistics (members, books read per month, top books and readers, income), add / edit / delete books, change roles, suspend members, remove reviews and comments, decide critic requests   |
+| **Patron**        | Paid membership ($3 a month or $24 a year, paid once, no auto-renewal): reading stats, profile cover and a badge. Stripe Checkout, or a test checkout that takes no money                  |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
 | **Themes**        | Light, Dark and Christmas (snow, a fir branch, and ornaments for ratings and likes), free for everyone. Saved on the account, so every device follows it                                   |
 
@@ -100,16 +101,21 @@ In development, Vite serves the app on :5173 and proxies `/api` to Express on :3
 server/
   app.js            createApp(db, options): wires middleware and routers (no I/O, so tests can build one per DB)
   index.js          process entry: opens the DB and listens
+  config.js         settings and warnings for running online (Vercel / Render)
+  mailer.js         email: Resend or Brevo, or printed in the terminal in development
+  rate-limit.js     the limiter behind login, sign-up, reset and comment limits
   auth.js           sign-up, login, sessions, email verification, password reset, rate limits
   oauth.js          Google sign-in (OAuth code flow), account linking by email
   account.js        settings: change password, email, username; delete account
   critics.js        critic verification requests
-  admin.js          admin page API: critic requests, comment moderation, Patrons
+  admin.js          admin page API: statistics, books, members, moderation, critic requests
+  payments.js       Patron memberships: plans, checkout (Stripe or test), reading stats
   pictures.js       profile photo and Patron cover uploads, stored in the database
   books.js          catalog search (+ Open Library fallback), book pages, read / liked / want-to-read status
   logs.js           diary entries: validation, tags, CRUD
   lists.js          reading lists and their ordered items
   users.js          profiles, stats, Top 4, member search, follows
+  landing.js        the signed-out front page: popular books and newest reviews
   social.js         feed, likes / dislikes, comments, notifications
   open-library.js   the only module that talks to openlibrary.org
   http.js           HttpError, async handler wrapper h(), parseId(), error handler
@@ -117,6 +123,7 @@ server/
   db/               adapters (sqlite.js, postgres.js), schemas, openDb(), one(), count()
   types.d.ts        shared types for JSDoc (Db, Row, PublicUser, AppOptions …)
   test/             node:test suites + harness.js (in-memory app per file)
+  backup.js, fetch-covers.js, make-admin.js, seed-demo.js, erd.js   the `npm run` tools below
 src/
   pages/            one component per route
   components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx
@@ -164,7 +171,7 @@ one on their most recent rated entry. Book averages count one rating per reader.
 
 `users`, `sessions`, `email_verifications`, `password_resets`, `oauth_accounts`, `books`, `log_entries`, `tags`, `entry_tags`, `user_books` (read /
 liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes`, `dislikes`, `comments`,
-`notifications`, `lists`, `list_items`, `critic_requests`, `user_images` (profile photos and Patron covers). See
+`notifications`, `lists`, `list_items`, `critic_requests`, `payments`, `user_images` (profile photos and Patron covers). See
 `server/db/schema.sqlite.sql`.
 
 </details>
@@ -174,8 +181,8 @@ liked / want-to-read without a log), `favorite_books` (Top 4), `follows`, `likes
 ## Running tests
 
 ```bash
-npm test                # API (node:test, 95+ tests) + web components (Vitest + Testing Library)
-npm run test:coverage   # API coverage report; fails below 85% lines (currently ~97%)
+npm test                # API (node:test, 170 tests) + web (Vitest + Testing Library, 37 tests)
+npm run test:coverage   # API coverage report; fails below 85% lines (currently ~98%)
 npm run check           # everything CI runs: lint, format, type-check, tests, build
 ```
 
@@ -183,8 +190,8 @@ npm run check           # everything CI runs: lint, format, type-check, tests, b
   database and drive it with a cookie-keeping `fetch` client, the same way a browser would.
 - **Unit tests** (`server/test/unit.test.js`) cover the rate limiter, password hashing, validation, cookie
   parsing, both DB adapters (Postgres through a fake pool), and the Open Library client.
-- **Component tests** (`src/**/*.test.jsx`) cover the half-star rating input (mouse and keyboard), tag entry,
-  and the API client's error handling.
+- **Web tests** (`src/**/*.test.*`) cover the half-star rating input (mouse and keyboard), tag entry, the theme
+  picker, the Open Library search box, the picture cropper and the API client's error handling.
 
 CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request: lint, format
 check, type-check, tests on Node 22 and 24, a production build, and a smoke test of the production server.
@@ -231,7 +238,7 @@ Copy `.env.example` to `.env`. Every variable is optional.
 | `APP_URL`       | `http://localhost:5173` | Base URL used in email links          |
 
 Going online (Vercel or Render, Postgres, real email, daily backups) needs a few more: `TRUST_PROXY`, `MAIL_FROM`,
-`RESEND_API_KEY` or `BREVO_API_KEY`, `DATABASE_SSL`. See [docs/DEPLOY.md](docs/DEPLOY.md).
+`RESEND_API_KEY` or `BREVO_API_KEY`, `DATABASE_SSL`, `DATABASE_POOL_MAX`, `STRIPE_SECRET_KEY` or `PAYMENTS_DEMO`, and `CHRISTMAS_PAID` (see below). See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Commands
 
@@ -254,7 +261,9 @@ Going online (Vercel or Render, Postgres, real email, daily backups) needs a few
 - [x] Password reset
 - [x] A real email provider (Resend or Brevo) and a Render deploy with daily backups ([docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] Admin review of critic requests, and patron covers
-- [x] Dark theme and Christmas Mode
+- [x] Admin statistics, book catalog and member management; paid Patron membership
+- [x] Dark theme and Christmas Mode (free for everyone)
+- [x] The API on Vercel next to the web app, with a request log and limits ([docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] One-command demo data (`npm run demo`)
 
 ## Contributing

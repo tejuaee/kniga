@@ -366,12 +366,15 @@ function PatronNotice({ onClose }) {
         </h2>
         <p className="muted">
           Patrons support Kniga and can put a wide picture across the top of their profile. Everyone can change their
-          profile photo. To become a Patron, ask a Kniga admin.
+          profile photo.
         </p>
         <div className="image-editor__foot">
-          <button type="button" className="btn btn--primary btn--sm" onClick={onClose}>
-            Got it
+          <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+            Not now
           </button>
+          <Link to="/patron" className="btn btn--primary btn--sm">
+            See Patron plans
+          </Link>
         </div>
       </div>
     </Modal>

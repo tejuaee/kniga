@@ -145,3 +145,120 @@ test('admin: make a reader a Patron, and stop', async () => {
   assert.equal((await boss('/admin/users/999999/patron', 'PUT')).status, 404);
   assert.ok((await boss('/admin/users')).body.users.length >= 2);
 });
+
+test('admin: the new routes are closed to readers', async () => {
+  const reader = await srv.signup('nope_ad');
+  for (const [path, method] of [
+    ['/admin/overview', 'GET'],
+    ['/admin/books', 'GET'],
+    ['/admin/books', 'POST'],
+    ['/admin/books/1', 'PUT'],
+    ['/admin/books/1', 'DELETE'],
+    ['/admin/reviews', 'GET'],
+    ['/admin/reviews/1', 'DELETE'],
+    ['/admin/users/1/role', 'PUT'],
+    ['/admin/users/1/suspension', 'PUT'],
+  ])
+    assert.equal((await reader(String(path), method)).status, 403, `${method} ${path}`);
+});
+
+test('admin: add, edit and delete a book', async () => {
+  const boss = await admin('boss7_ad');
+  let r = await boss('/admin/books', 'POST', { title: ' ', isbn: '12', year: 'soon', coverUrl: 'http://x.y/a.jpg' });
+  assert.equal(r.status, 400);
+  assert.deepEqual(Object.keys(r.body.fields).sort(), ['coverUrl', 'isbn', 'title', 'year']);
+
+  const form = { title: 'Тунгалаг Тамир', author: 'Ч.Лодойдамба', year: '1962', isbn: '978-99929-0-000-1' };
+  r = await boss('/admin/books', 'POST', form);
+  assert.equal(r.status, 201);
+  const { book } = r.body;
+  assert.equal(book.year, 1962);
+  assert.equal(book.isbn, '9789992900001');
+  assert.equal(book.pageCount, null);
+
+  // readers find it, and it can't be added twice
+  const reader = await srv.signup('hal_ad');
+  assert.equal((await reader(`/books/search?q=${encodeURIComponent('Тунгалаг')}`)).body.results[0].id, book.id);
+  assert.ok((await boss('/admin/books', 'POST', { ...form, isbn: '' })).body.fields.title);
+  assert.ok((await boss('/admin/books', 'POST', { ...form, title: 'Other' })).body.fields.isbn);
+
+  r = await boss(`/admin/books/${book.id}`, 'PUT', { ...form, pageCount: 512 });
+  assert.equal(r.body.book.pageCount, 512);
+  assert.equal((await boss('/admin/books/999999', 'PUT', { title: 'Nowhere' })).status, 404);
+  assert.equal((await boss('/admin/books?q=9789992900001')).body.books[0].id, book.id);
+
+  // a book someone has logged stays
+  const entry = (await reader('/logs', 'POST', { bookId: book.id, readOn: today(), tags: [] })).body.entry;
+  assert.equal((await boss(`/admin/books/${book.id}`, 'DELETE')).status, 409);
+  assert.equal((await reader(`/entries/${entry.id}`)).status, 200);
+
+  const unused = (await boss('/admin/books', 'POST', { title: 'Typo' })).body.book;
+  assert.equal((await boss(`/admin/books/${unused.id}`, 'DELETE')).status, 200);
+  assert.equal((await boss(`/admin/books/${unused.id}`, 'DELETE')).status, 404);
+});
+
+test('admin: change roles, but never your own', async () => {
+  const boss = await admin('boss8_ad');
+  const ivy = await srv.signup('ivy_ad');
+  const id = (await ivy('/auth/me')).body.user.id;
+  assert.equal((await boss(`/admin/users/${id}/role`, 'PUT', { role: 'king' })).status, 400);
+  assert.equal((await boss(`/admin/users/${id}/role`, 'PUT', { role: 'admin' })).body.user.role, 'admin');
+  assert.equal((await ivy('/admin/overview')).status, 200);
+  assert.equal((await boss(`/admin/users/${id}/suspension`, 'PUT')).status, 409, 'not while they are an admin');
+  await boss(`/admin/users/${id}/role`, 'PUT', { role: 'reader' });
+  assert.equal((await ivy('/admin/overview')).status, 403);
+  const me = (await boss('/auth/me')).body.user.id;
+  assert.equal((await boss(`/admin/users/${me}/role`, 'PUT', { role: 'reader' })).status, 409);
+  assert.equal((await boss(`/admin/users/${me}/suspension`, 'PUT')).status, 409);
+});
+
+test('admin: a suspended member is logged out and stays out until it is lifted', async () => {
+  const boss = await admin('boss9_ad');
+  const jon = await srv.signup('jon_ad');
+  const id = (await jon('/auth/me')).body.user.id;
+  assert.equal((await boss(`/admin/users/${id}/suspension`, 'PUT')).body.user.suspended, true);
+  assert.equal((await jon('/auth/me')).body.user, null);
+  const login = { identifier: 'jon_ad', password: 'books4ever' };
+  assert.equal((await jon('/auth/login', 'POST', login)).status, 403);
+  assert.equal((await jon('/auth/login', 'POST', { ...login, password: 'wrong4ever' })).status, 401);
+  assert.equal((await boss(`/admin/users/${id}/suspension`, 'DELETE')).body.user.suspended, false);
+  assert.equal((await jon('/auth/login', 'POST', login)).status, 200);
+});
+
+test("admin: removing a review's text keeps the diary entry", async () => {
+  const boss = await admin('boss10_ad');
+  const kim = await srv.signup('kim_ad');
+  const bookId = (await kim('/books/search?q=dune')).body.results[0].id;
+  const log = { bookId, readOn: today(), rating: 2, review: 'awful wwqz words', tags: [] };
+  const { entry } = (await kim('/logs', 'POST', log)).body;
+  const found = (await boss('/admin/reviews?q=wwqz')).body.reviews;
+  assert.equal(found.length, 1);
+  assert.equal(found[0].user.username, 'kim_ad');
+  assert.equal((await boss(`/admin/reviews/${entry.id}`, 'DELETE')).status, 200);
+  assert.equal((await boss(`/admin/reviews/${entry.id}`, 'DELETE')).status, 404);
+  const left = (await kim(`/entries/${entry.id}`)).body.entry;
+  assert.equal(left.review, '');
+  assert.equal(left.rating, 2);
+});
+
+test('admin: overview counts, and real income stays apart from test payments', async () => {
+  const boss = await admin('boss11_ad');
+  const add = (/** @type {string} */ ref, /** @type {number} */ cents, /** @type {number} */ test, status = 'paid') =>
+    srv.db.run(
+      `INSERT INTO payments (plan, amount_cents, provider, provider_ref, is_test, status, paid_at)
+       VALUES ('month', ?, 'stripe', ?, ?, ?, '2026-12-01T00:00:00.000Z')`,
+      [cents, ref, test, status],
+    );
+  await add('a', 300, 0);
+  await add('b', 2400, 1);
+  await add('c', 300, 0, 'pending');
+  const o = (await boss('/admin/overview')).body;
+  assert.equal(o.incomeCents, 300);
+  assert.equal(o.testIncomeCents, 2400);
+  assert.equal(o.payments.length, 2);
+  assert.equal(o.members, (await srv.db.all('SELECT id FROM users')).length);
+  assert.equal(o.membersByMonth.length, 12);
+  assert.equal(o.membersByMonth.at(-1).n, o.members);
+  assert.ok(o.topBooks[0].logs >= o.topBooks.at(-1).logs);
+  assert.ok(o.topReaders.length > 0);
+});

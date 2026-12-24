@@ -105,13 +105,17 @@ UC numbers are the ones in the UML use case document; rows without one are featu
 
 ## 8. Critics and admin (weeks 13–14)
 
-| ID  | Steps                                         | Expected                                                              | Result | Issue |
-| --- | --------------------------------------------- | --------------------------------------------------------------------- | ------ | ----- |
-| 8.1 | Send a critic request with links and a note   | Status "Pending"; can't send a second one                             |        |       |
-| 8.2 | Bad links (`javascript:`, not a URL, 6 links) | Refused field by field                                                |        |       |
-| 8.3 | Open the admin page as a normal reader        | Not allowed (403 / not found)                                         |        |       |
-| 8.4 | Admin approves A, rejects B                   | A becomes a critic (badge) and gets a notification; B sees "Rejected" |        |       |
-| 8.5 | Admin deletes an offensive comment            | Gone for everyone                                                     |        |       |
+| ID  | Steps                                                     | Expected                                                                    | Result | Issue |
+| --- | --------------------------------------------------------- | --------------------------------------------------------------------------- | ------ | ----- |
+| 8.1 | Send a critic request with links and a note               | Status "Pending"; can't send a second one                                   |        |       |
+| 8.2 | Bad links (`javascript:`, not a URL, 6 links)             | Refused field by field                                                      |        |       |
+| 8.3 | Open the admin page as a normal reader                    | Not allowed (403 / not found)                                               |        |       |
+| 8.4 | Admin approves A, rejects B                               | A becomes a critic (badge) and gets a notification; B sees "Rejected"       |        |       |
+| 8.5 | Admin deletes an offensive comment                        | Gone for everyone                                                           |        |       |
+| 8.6 | Admin → Books: add a book, then search for it as a reader | Found, with its own page; adding it again is refused                        |        |       |
+| 8.7 | Admin → Books: delete a book somebody has logged          | Refused; nobody's diary changes                                             |        |       |
+| 8.8 | Admin suspends a member, then lifts it                    | Logged out and can't log in; can again afterwards                           |        |       |
+| 8.9 | Buy a Patron membership in the test checkout              | Badge and reading stats appear; Admin → Overview lists it as a test payment |        |       |
 
 ## 9. Whole site
 

@@ -45,9 +45,17 @@ export interface AppOptions {
    * `null` turns it off. Tests pass their own `exchange` so they never call Google.
    */
   google?: GoogleOptions | null;
+  /**
+   * How Patron memberships are paid for. `undefined` reads STRIPE_SECRET_KEY / PAYMENTS_DEMO from the environment
+   * (payments.js); `null` turns buying off.
+   */
+  payments?: PaymentOptions | null;
   /** Express "trust proxy". `undefined` reads TRUST_PROXY (see config.js); tests pass their own. */
   trustProxy?: boolean | number | string;
 }
+
+/** 'demo': a pretend checkout, no money moves. 'stripe': Stripe Checkout. Tests pass their own `fetch`. */
+export type PaymentOptions = { mode: 'demo' } | { mode: 'stripe'; secretKey: string; fetch?: typeof fetch };
 
 /** What Kniga needs from a Google account. */
 export interface GoogleProfile {

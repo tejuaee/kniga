@@ -35,3 +35,5 @@ What landed on `main` each week (from the git history). Details are in the pull 
 - Free Dark theme and Christmas Mode; `npm run demo` for presentation data (#41).
 - The API runs on Vercel next to the web app; request log, comment and resend limits, Open Library cache; search can
   always ask Open Library; Christmas Mode is free for everyone; `npm run backup` / `restore` work again; text contrast meets WCAG AA.
+- Admin page: statistics, add / edit / delete books, roles, suspending members, removing reviews. Patron membership can be
+  bought (Stripe Checkout, or a test checkout) and comes with reading stats.
