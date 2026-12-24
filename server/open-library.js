@@ -14,7 +14,7 @@ export const SEARCH_FIELDS = 'key,title,author_name,first_publish_year,isbn,cove
  * @param {{ timeoutMs?: number, fetchImpl?: typeof fetch }} [options]
  * @returns {Promise<OpenLibraryDoc[]>}
  */
-export async function searchDocs(params, { timeoutMs = 5000, fetchImpl = fetch } = {}) {
+export async function searchDocs(params, { timeoutMs = 10_000, fetchImpl = fetch } = {}) {
   const url = new URL(SEARCH_URL);
   for (const [k, v] of Object.entries({ fields: SEARCH_FIELDS, ...params })) url.searchParams.set(k, v);
   const res = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs), headers: { 'User-Agent': USER_AGENT } });
@@ -34,3 +34,29 @@ export const coverUrl = (coverId) => (coverId ? `https://covers.openlibrary.org/
  * @param {string} key
  */
 export const workId = (key) => key.replace('/works/', '');
+
+/**
+ * Remembers the answers of an async lookup for a while, so the same search isn't sent to Open Library again.
+ * Requests that arrive while the first is still running share it. Failures aren't kept.
+ * @template T
+ * @param {(key: string) => Promise<T>} lookup
+ * @param {{ ttlMs?: number, max?: number, clock?: () => number }} [options]
+ * @returns {(key: string) => Promise<T>}
+ */
+export function cached(lookup, { ttlMs = 60 * 60 * 1000, max = 500, clock = Date.now } = {}) {
+  /** @type {Map<string, { value: Promise<T>, expires: number }>} */
+  const entries = new Map();
+  return (key) => {
+    const hit = entries.get(key);
+    if (hit && hit.expires > clock()) return hit.value;
+    entries.delete(key);
+    const oldest = entries.keys().next().value;
+    if (entries.size >= max && oldest !== undefined) entries.delete(oldest);
+    const value = lookup(key);
+    entries.set(key, { value, expires: clock() + ttlMs });
+    value.catch(() => {
+      if (entries.get(key)?.value === value) entries.delete(key);
+    });
+    return value;
+  };
+}

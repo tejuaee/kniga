@@ -10,13 +10,17 @@ import { CriticBadge } from '../components/CriticBadge';
 import { formatDate } from './Home';
 
 const STEPS = [
-  { n: '01', title: 'Log what you read', text: 'Keep a diary of every book, with the date, a rating and a few words.' },
+  { n: '01', title: 'A diary', text: 'The day you finished, how many stars, and a line or two if you feel like it.' },
   {
     n: '02',
-    title: 'Rate and review',
-    text: 'Half-star ratings, tags and reviews, with spoilers hidden until clicked.',
+    title: 'Reviews',
+    text: 'Half stars, tags, and spoiler warnings that stay hidden until someone clicks.',
   },
-  { n: '03', title: 'Follow readers', text: 'See what friends and critics are reading, and make lists to share.' },
+  {
+    n: '03',
+    title: 'Other readers',
+    text: 'Follow friends or critics, see what they log, and keep lists of your own.',
+  },
 ];
 
 /** The front page for visitors who aren't signed in: what Kniga is, what people read, and the way in. */
@@ -45,18 +49,17 @@ export function Landing() {
       <main className="landing__main">
         <section className="landing-hero">
           <div className="landing-hero__text">
-            <p className="eyebrow">A social network for books</p>
-            <h1 className="serif-title serif-title--xxl">Track the books you read. Tell your friends what's good.</h1>
+            <p className="eyebrow">Reading diary · reviews · lists</p>
+            <h1 className="serif-title serif-title--xxl">Remember every book you've read.</h1>
             <p className="lead">
-              Kniga is a reading diary you share. Log each book, rate it, write a review and follow readers whose taste
-              you trust.
+              Write down what you read and when, give it a few stars, and see what the people you follow are reading.
             </p>
             <div className="landing-hero__actions">
               <Link to="/signup" className="btn btn--primary">
-                Get started — it's free
+                Sign up
               </Link>
               <Link to="/login" className="btn btn--ghost">
-                I have an account
+                Log in
               </Link>
             </div>
             {data && data.totals.logs > 0 && (
@@ -93,7 +96,7 @@ export function Landing() {
             <div className="section-head">
               <div>
                 <p className="eyebrow">Popular on Kniga</p>
-                <h2 className="serif-title">Books readers are logging</h2>
+                <h2 className="serif-title">What people are reading</h2>
               </div>
             </div>
             <ul className="landing-popular">
@@ -118,7 +121,7 @@ export function Landing() {
             <div className="section-head">
               <div>
                 <p className="eyebrow">Just reviewed</p>
-                <h2 className="serif-title">New reviews</h2>
+                <h2 className="serif-title">Latest reviews</h2>
               </div>
             </div>
             {data.reviews.length ? (
@@ -144,16 +147,16 @@ export function Landing() {
                 ))}
               </ul>
             ) : (
-              <p className="muted">No reviews yet. Be the first to write one.</p>
+              <p className="muted">No reviews yet. Yours could be the first.</p>
             )}
           </section>
         )}
 
         <section className="landing-cta">
-          <h2 className="serif-title serif-title--xl">Start your reading diary.</h2>
-          <p className="lead">It takes a minute. Log the last book you finished and see where it takes you.</p>
+          <h2 className="serif-title serif-title--xl">What did you read last?</h2>
+          <p className="lead">Log it. That's the first page of your diary.</p>
           <Link to="/signup" className="btn btn--primary">
-            Create a free account
+            Sign up
           </Link>
         </section>
       </main>

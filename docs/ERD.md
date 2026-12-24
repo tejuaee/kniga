@@ -22,6 +22,9 @@ erDiagram
     TEXT created_at
     TEXT cover_url "optional"
     INTEGER is_patron
+    TEXT christmas_unlocked_at "optional"
+    INTEGER christmas_mode
+    INTEGER dark_mode
   }
   sessions {
     TEXT token_hash PK

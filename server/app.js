@@ -17,6 +17,8 @@ import { landingRouter } from './landing.js';
 import { adminRouter } from './admin.js';
 import { pictureUploadsRouter, pictureRemovalRouter } from './pictures.js';
 import { trustProxySetting } from './config.js';
+import { createLimiter } from './rate-limit.js';
+import { requestLog } from './request-log.js';
 
 /**
  * CSRF guard: session cookies are SameSite=Lax, and every state-changing API call must be JSON.
@@ -52,7 +54,12 @@ export function createApp(db, opts = {}) {
     });
   }
 
+  // One limit per reader for comments on reviews and lists together.
+  const commentLimiter = createLimiter(opts.commentLimit ?? 30, 10 * 60 * 1000);
+
   const api = express.Router();
+  if (opts.log ?? process.env.NODE_ENV === 'production')
+    api.use(requestLog(typeof opts.log === 'function' ? opts.log : undefined));
   // For the host's health check and uptime monitors: is the server up and can it reach the database?
   api.get('/health', async (_req, res) => {
     try {
@@ -72,15 +79,15 @@ export function createApp(db, opts = {}) {
   api.use('/auth', authRouter(db, { signupLimit: opts.signupLimit, devGuest: opts.devGuest }));
   api.use('/auth', oauthRouter(db, opts.google === undefined ? googleFromEnv() : opts.google));
   api.use('/account', pictureRemovalRouter(db));
-  api.use('/account', accountRouter(db));
+  api.use('/account', accountRouter(db, { devUnlock: opts.devGuest }));
   api.use('/books', booksRouter(db, opts));
   api.use('/logs', logsRouter(db));
   api.use('/users', usersRouter(db));
-  api.use('/lists', listsRouter(db));
+  api.use('/lists', listsRouter(db, commentLimiter));
   api.use('/critic-requests', criticsRouter(db));
   api.use('/landing', landingRouter(db)); // public front page for signed-out visitors
   api.use('/admin', adminRouter(db));
-  api.use(socialRouter(db)); // /feed, /entries, /comments, /notifications
+  api.use(socialRouter(db, commentLimiter)); // /feed, /entries, /comments, /notifications
   api.use((_req, _res, next) => next(new HttpError(404, 'Not found.')));
   app.use('/api', api);
 

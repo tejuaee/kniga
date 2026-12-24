@@ -89,6 +89,11 @@ export function migrate(conn) {
   const users = columns('users');
   if (!users.has('cover_url')) conn.exec('ALTER TABLE users ADD COLUMN cover_url TEXT');
   if (!users.has('is_patron')) conn.exec('ALTER TABLE users ADD COLUMN is_patron INTEGER NOT NULL DEFAULT 0');
+  // Christmas Mode (paid theme): entitlement and the reader's on/off choice.
+  if (!users.has('christmas_unlocked_at')) conn.exec('ALTER TABLE users ADD COLUMN christmas_unlocked_at TEXT');
+  if (!users.has('christmas_mode')) conn.exec('ALTER TABLE users ADD COLUMN christmas_mode INTEGER NOT NULL DEFAULT 0');
+  // Free dark theme preference.
+  if (!users.has('dark_mode')) conn.exec('ALTER TABLE users ADD COLUMN dark_mode INTEGER NOT NULL DEFAULT 0');
 
   // Week 14: notifications about critic requests. SQLite can't change a CHECK, so the table is rebuilt.
   const row = /** @type {{ sql: string } | undefined} */ (

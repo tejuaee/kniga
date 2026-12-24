@@ -4,6 +4,7 @@ import { api, ApiError } from '../api';
 import { useAuth } from '../auth';
 import { PasswordField, TextField } from '../components/Fields';
 import { STATUS_TEXT } from './CriticRequest';
+import { AppearanceCard } from '../components/Appearance';
 
 const offline = () => new ApiError(0, 'Could not reach Kniga. Check your connection.');
 
@@ -97,7 +98,7 @@ function CriticCard() {
   );
 }
 
-/** `/settings`: username, email, password, critic verification, delete account. */
+/** `/settings`: username, email, password, appearance (theme), critic verification, delete account. */
 export function Settings() {
   const { user, refresh } = useAuth();
   const [username, setUsername] = useState(user.username);
@@ -227,6 +228,8 @@ export function Settings() {
           </>
         )}
       </SettingsCard>
+
+      <AppearanceCard />
 
       <CriticCard />
 

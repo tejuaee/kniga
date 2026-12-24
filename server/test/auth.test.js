@@ -90,6 +90,7 @@ test('dev guest login signs into a reusable dummy account', async () => {
   assert.equal(r.status, 200);
   assert.equal(r.body.user.username, 'dev_guest');
   assert.equal(r.body.user.emailVerified, true);
+  assert.equal(r.body.user.patron, true);
   assert.equal((await api('/auth/me')).body.user.username, 'dev_guest');
 
   const again = await client()('/auth/dev-guest', 'POST');

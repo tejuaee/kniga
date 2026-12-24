@@ -109,3 +109,65 @@ test('delete account: confirm with username and password; everything goes, inclu
   );
   assert.equal(Number(left?.n), 0, 'no orphaned likes or comments');
 });
+
+test('themes: Christmas is free for everyone', async () => {
+  const api = await srv.signup('carol_s');
+  assert.equal((await api('/auth/me')).body.user.christmasUnlocked, true);
+  let r = await api('/account/theme', 'PUT', { theme: 'christmas' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.theme, 'christmas');
+  assert.equal((await api('/account/christmas-mode/checkout', 'POST', {})).status, 409, 'nothing to buy');
+  r = await api('/account/theme', 'PUT', { theme: 'dark' });
+  assert.equal(r.body.user.theme, 'dark', 'one theme at a time');
+});
+
+test('CHRISTMAS_PAID: locked until a verified purchase, never unlocked by checkout alone', async (t) => {
+  process.env.CHRISTMAS_PAID = 'true';
+  t.after(() => delete process.env.CHRISTMAS_PAID);
+  const api = await srv.signup('noel_s');
+  let r = await api('/account/christmas-mode');
+  assert.equal(r.status, 200);
+  assert.deepEqual(
+    { price: r.body.priceCents, unlocked: r.body.unlocked, enabled: r.body.enabled },
+    { price: 100, unlocked: false, enabled: false },
+  );
+  assert.equal((await api('/account/theme', 'PUT', { theme: 'christmas' })).status, 403);
+  r = await api('/account/christmas-mode/checkout', 'POST', {});
+  assert.equal(r.status, 501, 'no payment provider: checkout refuses instead of pretending');
+  const me = (await api('/auth/me')).body.user;
+  assert.equal(me.christmasUnlocked, false);
+  assert.equal(me.theme, 'light');
+  assert.equal((await srv.client()('/account/christmas-mode')).status, 401);
+});
+
+test('themes: dark is free for everyone, saved on the account', async () => {
+  const api = await srv.signup('ink_s');
+  assert.equal((await api('/auth/me')).body.user.theme, 'light');
+  assert.equal((await api('/account/theme', 'PUT', { theme: 'sepia' })).status, 400);
+  let r = await api('/account/theme', 'PUT', { theme: 'dark' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.theme, 'dark');
+  const phone = srv.client();
+  await phone('/auth/login', 'POST', { identifier: 'ink_s', password: 'books4ever' });
+  assert.equal((await phone('/auth/me')).body.user.theme, 'dark', 'follows the reader to other devices');
+  r = await api('/account/theme', 'PUT', { theme: 'light' });
+  assert.equal(r.body.user.theme, 'light');
+});
+
+test('CHRISTMAS_PAID: Christmas once unlocked server-side; switching away keeps it bought', async (t) => {
+  process.env.CHRISTMAS_PAID = 'true';
+  t.after(() => delete process.env.CHRISTMAS_PAID);
+  const api = await srv.signup('holly_s');
+  const { id } = (await api('/auth/me')).body.user;
+  // What a verified payment webhook will do.
+  await srv.db.run('UPDATE users SET christmas_unlocked_at = ? WHERE id = ?', [new Date().toISOString(), id]);
+  let r = await api('/account/theme', 'PUT', { theme: 'christmas' });
+  assert.equal(r.status, 200);
+  assert.equal(r.body.user.theme, 'christmas');
+  assert.equal((await api('/account/christmas-mode/checkout', 'POST', {})).status, 409, 'never charged twice');
+  r = await api('/account/theme', 'PUT', { theme: 'dark' });
+  assert.equal(r.body.user.theme, 'dark');
+  assert.equal(r.body.user.christmasUnlocked, true);
+  r = await api('/account/theme', 'PUT', { theme: 'christmas' });
+  assert.equal(r.body.user.theme, 'christmas');
+});

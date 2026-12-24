@@ -24,7 +24,7 @@ Built from the app's own tokens (`src/styles.css`) so the designs and the code m
 | Desktop / Settings                   | `src/pages/Settings.jsx`            | Done        |
 | Desktop / Critic request — form      | `src/pages/CriticRequest.jsx`       | Needs check |
 | Desktop / Critic request — pending   | `src/pages/CriticRequest.jsx`       | Needs check |
-| Desktop / Admin — critic requests    | not built yet (proposed design)     | Needs check |
+| Desktop / Admin — critic requests    | `src/pages/Admin.jsx` (`/admin`)    | Needs check |
 | Phone (375px) — Home, Search, Book, Profile, Diary, List, Settings | phone CSS in `src/styles.css` | To do |
 
 "Needs check" screens were generated but not yet reviewed visually. The phone screens weren't started: the Figma

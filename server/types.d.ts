@@ -32,6 +32,10 @@ export type OpenLibrarySearch = (db: Db, query: string) => Promise<Row[]>;
 export interface AppOptions {
   /** Max sign-ups per IP per hour (default 20). Tests raise it. */
   signupLimit?: number;
+  /** Max comments per reader per 10 minutes (default 30). */
+  commentLimit?: number;
+  /** Log every API request. `undefined`: only in production. Tests pass a function to collect the lines. */
+  log?: boolean | ((line: string) => void);
   /** Mounts POST /api/auth/dev-guest, a shared demo login. Never enable in production. */
   devGuest?: boolean;
   /** Injected Open Library client, so tests never touch the network. */
@@ -71,6 +75,10 @@ export interface PublicUser {
   /** Profile cover picture; only Patrons have one. */
   coverUrl: string | null;
   patron: boolean;
+  /** The theme the reader chose. */
+  theme: 'light' | 'dark' | 'christmas';
+  /** Christmas Mode can be used: always while it is free, else once bought (verified server-side). */
+  christmasUnlocked: boolean;
   role: string;
   emailVerified: boolean;
   hasPassword: boolean;

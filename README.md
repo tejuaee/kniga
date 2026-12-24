@@ -43,6 +43,9 @@ npm run dev
 On first run, SQLite creates `data/kniga.db` and seeds a 56-book catalog. Run `npm run covers` to fetch cover
 images for it from Open Library.
 
+**For a demo**, `npm run demo` fills an empty database with 10 accounts, 100+ diary entries, lists, follows, a
+critic and an admin (password `kniga2026` for all; log in as `saraa`, `dulmaa_critic` or `admin`).
+
 ---
 
 ## Features
@@ -50,7 +53,7 @@ images for it from Open Library.
 | Area              | What you can do                                                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Accounts**      | Sign up, confirm your email, log in with email _or_ username, "keep me logged in", reset a forgotten password, sign in with Google, change username / email / password, delete the account |
-| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library and are saved to the catalog                                                                                 |
+| **Search**        | Search the catalog by title, author or ISBN; misses fall back to Open Library, and you can always ask it for more; what it finds is saved to the catalog                                   |
 | **Logging**       | Log a read with date, ½–5★ rating, review, spoiler flag, re-read flag, heart and tags                                                                                                      |
 | **Diary**         | Every log grouped by month, filterable by year, editable and deletable, 50 at a time                                                                                                       |
 | **Book page**     | Reader average (one active rating per reader), critics' and members' averages apart, reader count, everyone's reviews (newest or most liked, 10 at a time), your own history, Want to read |
@@ -60,6 +63,7 @@ images for it from Open Library.
 | **Critics**       | Ask to be verified as a critic with links to published reviews and a note, then follow the request's status. Approved critics get a badge next to their name                               |
 | **Admin**         | Approve or reject critic requests (the reader is notified), find and delete inappropriate comments, make readers Patrons                                                                   |
 | **Reader search** | Find members by username; prefix matches rank first                                                                                                                                        |
+| **Themes**        | Light, Dark and Christmas (snow, a fir branch, and ornaments for ratings and likes), free for everyone. Saved on the account, so every device follows it                                   |
 
 ---
 
@@ -68,7 +72,7 @@ images for it from Open Library.
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["React 18 SPA<br/>(Vite, React Router)"]
+    UI["React 19 SPA<br/>(Vite, React Router)"]
   end
 
   subgraph Server["Node.js process"]
@@ -84,7 +88,7 @@ flowchart LR
   UI -- "fetch /api/* (JSON, session cookie)" --> MW
   DB --> SQLite[("SQLite<br/>node:sqlite")]
   DB -.-> PG[("Postgres<br/>(DB_CLIENT=postgres)")]
-  OL -- "search.json, 5 s timeout" --> OpenLib["openlibrary.org"]
+  OL -- "search.json, 10 s timeout, cached for an hour" --> OpenLib["openlibrary.org"]
 ```
 
 In development, Vite serves the app on :5173 and proxies `/api` to Express on :3001. In production
@@ -109,6 +113,7 @@ server/
   social.js         feed, likes / dislikes, comments, notifications
   open-library.js   the only module that talks to openlibrary.org
   http.js           HttpError, async handler wrapper h(), parseId(), error handler
+  request-log.js    one JSON log line per API request in production
   db/               adapters (sqlite.js, postgres.js), schemas, openDb(), one(), count()
   types.d.ts        shared types for JSDoc (Db, Row, PublicUser, AppOptions …)
   test/             node:test suites + harness.js (in-memory app per file)
@@ -116,6 +121,7 @@ src/
   pages/            one component per route
   components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx
   api.js            fetch wrapper → ApiError with field errors
+api/index.js        the same API as one Vercel function (vercel.json)
 scripts/            Python generators for the ASCII-book SVGs in docs/
 design/             Figma links for the current screens (README) and the original profile mockup
 ```
@@ -224,7 +230,7 @@ Copy `.env.example` to `.env`. Every variable is optional.
 | `DATABASE_URL`  | (none)                  | Postgres connection string            |
 | `APP_URL`       | `http://localhost:5173` | Base URL used in email links          |
 
-Going online (Render, Postgres, real email, daily backups) needs a few more: `TRUST_PROXY`, `MAIL_FROM`,
+Going online (Vercel or Render, Postgres, real email, daily backups) needs a few more: `TRUST_PROXY`, `MAIL_FROM`,
 `RESEND_API_KEY` or `BREVO_API_KEY`, `DATABASE_SSL`. See [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Commands
@@ -235,6 +241,7 @@ Going online (Render, Postgres, real email, daily backups) needs a few more: `TR
 | `npm run build && npm start`      | Production: one server on :3001 serves the API and the built app         |
 | `npm run covers`                  | Fetch covers for catalog books that have none (Open Library, no API key) |
 | `npm run make-admin -- <name>`    | Give a reader the admin role (`--remove` to take it back)                |
+| `npm run demo`                    | Fill an empty database with demo accounts and data                       |
 | `npm run backup`                  | Save every table to `data/backups/kniga-<date>.json.gz`                  |
 | `npm run restore -- <file> --yes` | Replace everything in the database with a backup                         |
 | `npm run lint` / `format`         | ESLint / Prettier                                                        |
@@ -247,6 +254,8 @@ Going online (Render, Postgres, real email, daily backups) needs a few more: `TR
 - [x] Password reset
 - [x] A real email provider (Resend or Brevo) and a Render deploy with daily backups ([docs/DEPLOY.md](docs/DEPLOY.md))
 - [x] Admin review of critic requests, and patron covers
+- [x] Dark theme and Christmas Mode
+- [x] One-command demo data (`npm run demo`)
 
 ## Contributing
 

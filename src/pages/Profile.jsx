@@ -324,21 +324,21 @@ function ProfileHeader({ data, onBio, onFollow, onPictures }) {
           <p className="muted small">Member since {joined}</p>
         </div>
 
-        <dl className="profile-stats">
+        <div className="profile-stats">
           {statItems.map((s) =>
             s.to ? (
               <Link key={s.label} to={s.to} className="profile-stats__link">
-                <dd>{s.n}</dd>
-                <dt>{s.label}</dt>
+                <span className="profile-stats__n">{s.n}</span>
+                <span className="profile-stats__label">{s.label}</span>
               </Link>
             ) : (
               <div key={s.label}>
-                <dd>{s.n}</dd>
-                <dt>{s.label}</dt>
+                <span className="profile-stats__n">{s.n}</span>
+                <span className="profile-stats__label">{s.label}</span>
               </div>
             ),
           )}
-        </dl>
+        </div>
       </section>
 
       {(picture === 'avatar' || picture === 'cover') && (

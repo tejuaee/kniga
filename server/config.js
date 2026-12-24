@@ -23,6 +23,26 @@ export function trustProxySetting(value) {
 }
 
 /**
+ * Fills in what Vercel already tells us, so only DATABASE_URL has to be set by hand (see api/index.js).
+ * Anything set in the project's environment variables wins.
+ * @param {NodeJS.ProcessEnv} env  changed in place
+ */
+export function applyVercelDefaults(env) {
+  env.DB_CLIENT ??= 'postgres';
+  env.TRUST_PROXY ??= '1';
+  // Each instance has its own pool, and Supabase's pooler allows only a few connections in total.
+  env.DATABASE_POOL_MAX ??= '3';
+  const host = env.VERCEL_ENV === 'production' ? env.VERCEL_PROJECT_PRODUCTION_URL : env.VERCEL_URL;
+  if (host) env.APP_URL ??= `https://${host}`;
+}
+
+/**
+ * Christmas Mode is free for every reader. CHRISTMAS_PAID=true locks it again until a purchase is verified; only
+ * turn that on once a payment provider is connected (see account.js).
+ */
+export const christmasIsFree = () => process.env.CHRISTMAS_PAID !== 'true';
+
+/**
  * Things that are fine on a laptop but wrong on a live server. The server prints them on start in production.
  * @param {NodeJS.ProcessEnv} env
  * @returns {string[]}

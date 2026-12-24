@@ -52,7 +52,11 @@ function ListLikeButton({ listId, social, onChange }) {
       aria-pressed={social.likedByMe}
       aria-label={social.likedByMe ? 'Remove like' : 'Like this list'}
     >
-      {social.likedByMe ? <HeartIcon size={16} /> : <HeartOutlineIcon size={16} />}
+      {social.likedByMe ? (
+        <HeartIcon size={16} className="like-icon like-icon--on" />
+      ) : (
+        <HeartOutlineIcon size={16} className="like-icon" />
+      )}
       <span>{social.likes}</span>
     </button>
   );
