@@ -2,9 +2,9 @@ dist/
 coverage/
 data/
 graphify-out/
-design/
+docs/design/
 node_modules/
 package-lock.json
-docs/*.svg
+docs/images/
 .claude/
 CLAUDE.md

@@ -1,10 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError } from '../api';
-import { Cover } from './Cover';
-import { TextField } from './Fields';
-import { Modal } from './Modal';
-import { EmptyState, Loading } from './States';
+import { api, ApiError } from '../../api';
+import { Cover } from '../Cover';
+import { TextField } from '../Fields';
+import { Modal } from '../Modal';
+import { EmptyState, Loading } from '../States';
 
 const message = (e, fallback) => (e instanceof ApiError ? e.message : fallback);
 

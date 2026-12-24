@@ -4,7 +4,7 @@
 
 **File:** [Kniga — Week 13 screens](https://www.figma.com/design/mRujKfdCZe6LyOdUlacQYa)
 
-Built from the app's own tokens (`src/styles.css`) so the designs and the code match.
+Built from the app's own tokens (`src/styles/styles.css`) so the designs and the code match.
 
 ### Foundations and components (frame "Components")
 
@@ -25,7 +25,7 @@ Built from the app's own tokens (`src/styles.css`) so the designs and the code m
 | Desktop / Critic request — form      | `src/pages/CriticRequest.jsx`       | Needs check |
 | Desktop / Critic request — pending   | `src/pages/CriticRequest.jsx`       | Needs check |
 | Desktop / Admin — critic requests    | `src/pages/Admin.jsx` (`/admin`)    | Needs check |
-| Phone (375px) — Home, Search, Book, Profile, Diary, List, Settings | phone CSS in `src/styles.css` | To do |
+| Phone (375px) — Home, Search, Book, Profile, Diary, List, Settings | phone CSS in `src/styles/styles.css` | To do |
 
 "Needs check" screens were generated but not yet reviewed visually. The phone screens weren't started: the Figma
 Starter plan's MCP tool-call limit was reached. The live app already works at 375px, so it can be used as the
@@ -40,7 +40,7 @@ reference for them.
 | Dialog / Profile cover (crop, preview)  | `src/components/ImageEditor.jsx` (`kind="cover"`)        | Code done   |
 | Dialog / Covers are for Patrons         | `PatronNotice` in `src/pages/Profile.jsx`                | Code done   |
 | Desktop + Phone / Profile with cover    | `ProfileHeader` in `src/pages/Profile.jsx`, `.profile-cover` | Code done   |
-| Settings / Appearance (Light, Dark, Christmas) | `src/components/Appearance.jsx`, `src/dark.css`, `src/christmas.css` | Code done   |
+| Settings / Appearance (Light, Dark, Christmas) | `src/components/Appearance.jsx`, `src/styles/dark.css`, `src/styles/christmas.css` | Code done   |
 
 All use the existing tokens and components (Button, Badge, Book cover), so the Figma frames can be drawn from the
 running app.

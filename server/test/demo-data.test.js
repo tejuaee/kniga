@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { openDb } from '../db/index.js';
-import { seedDemo, DEMO_ADMIN, DEMO_CRITIC } from '../demo-data.js';
+import { seedDemo, DEMO_ADMIN, DEMO_CRITIC } from '../tools/demo-data.js';
 
 test('demo data: one command fills an empty database (10 readers, 100+ logs, lists, critic, admin)', async () => {
   const db = await openDb({ client: 'sqlite', path: ':memory:' });

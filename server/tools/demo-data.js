@@ -3,9 +3,9 @@
 // random port), so it obeys the same rules as the site. Only what the site can't do by design is written directly:
 // the admin role, the Patron flag and confirmed emails.
 //
-// Used by `npm run demo` (server/seed-demo.js) and by server/test/demo-data.test.js.
-/** @import { Db } from './types.js' */
-import { createApp } from './app.js';
+// Used by `npm run demo` (server/tools/seed-demo.js) and by server/test/demo-data.test.js.
+/** @import { Db } from '../types.js' */
+import { createApp } from '../app.js';
 
 /** Every demo account uses this password. */
 export const DEMO_PASSWORD = 'kniga2026';

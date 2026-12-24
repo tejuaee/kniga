@@ -9,8 +9,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { openDb } from './db/index.js';
-import { dumpDb, restoreDb } from './db/backup.js';
+import { openDb } from '../db/index.js';
+import { dumpDb, restoreDb } from '../db/backup.js';
 
 const [command, file] = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 const yes = process.argv.includes('--yes');

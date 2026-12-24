@@ -3,7 +3,7 @@
 //
 //   npm run make-admin -- <username>            make them an admin
 //   npm run make-admin -- <username> --remove   back to a reader
-import { openDb } from './db/index.js';
+import { openDb } from '../db/index.js';
 
 const username = process.argv[2];
 const remove = process.argv.includes('--remove');

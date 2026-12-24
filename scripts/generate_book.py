@@ -12,7 +12,7 @@ from SVGs). Visitors who prefer reduced motion see one still frame.
 
 Standard library only.
 
-    python3 scripts/generate_book.py                     # writes docs/kniga-book-3d.svg
+    python3 scripts/generate_book.py                     # writes docs/images/kniga-book-3d.svg
     python3 scripts/generate_book.py --frames 72 --loop 12
     python3 scripts/generate_book.py --play              # watch it in the terminal
 """
@@ -352,8 +352,8 @@ def main(argv=None):
     ap.add_argument("--frames", type=int, default=48, help="frames per full turn (default 48)")
     ap.add_argument("--loop", type=float, default=9.6, help="seconds per full turn (default 9.6)")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                                  "..", "docs", "kniga-book-3d.svg"),
-                    help="output path (default docs/kniga-book-3d.svg)")
+                                                  "..", "docs", "images", "kniga-book-3d.svg"),
+                    help="output path (default docs/images/kniga-book-3d.svg)")
     ap.add_argument("--play", action="store_true", help="play in the terminal instead of writing the SVG")
     ap.add_argument("--once", action="store_true", help="with --play: one turn, then exit")
     args = ap.parse_args(argv)

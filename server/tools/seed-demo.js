@@ -1,9 +1,9 @@
-// Fills an EMPTY database with demo data for the presentation (see server/demo-data.js).
+// Fills an EMPTY database with demo data for the presentation (see server/tools/demo-data.js).
 // Works on SQLite (default) and on Postgres (DB_CLIENT=postgres DATABASE_URL=…). Refuses a database with accounts.
 //
 //   npm run demo
 //   DATABASE_PATH=data/demo.db npm run demo     # a separate SQLite file
-import { openDb } from './db/index.js';
+import { openDb } from '../db/index.js';
 import { seedDemo, DEMO_PASSWORD, DEMO_ADMIN, DEMO_CRITIC } from './demo-data.js';
 
 // The demo accounts get confirmation emails like any sign-up. Never send them for real (they go to example.com):

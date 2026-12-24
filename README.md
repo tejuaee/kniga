@@ -1,7 +1,7 @@
 # KNIGA
 
 <p align="center">
-  <img src="docs/kniga-book-3d.svg" alt="KNIGA: an ASCII-art leather book with a gold title, spinning in 3D" width="396">
+  <img src="docs/images/kniga-book-3d.svg" alt="KNIGA: an ASCII-art leather book with a gold title, spinning in 3D" width="396">
 </p>
 
 <p align="center">
@@ -123,14 +123,17 @@ server/
   db/               adapters (sqlite.js, postgres.js), schemas, openDb(), one(), count()
   types.d.ts        shared types for JSDoc (Db, Row, PublicUser, AppOptions …)
   test/             node:test suites + harness.js (in-memory app per file)
-  backup.js, fetch-covers.js, make-admin.js, seed-demo.js, erd.js   the `npm run` tools below
+  tools/            the `npm run` tools: backup, covers, make-admin, demo, erd
 src/
   pages/            one component per route
-  components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx
+  components/       shared UI (Stars, TagInput, LogModal, …) and their *.test.jsx; admin/ is the admin page's parts
+  styles/           styles.css (the design), dark.css and christmas.css (themes)
   api.js            fetch wrapper → ApiError with field errors
 api/index.js        the same API as one Vercel function (vercel.json)
-scripts/            Python generators for the ASCII-book SVGs in docs/
-design/             Figma links for the current screens (README) and the original profile mockup
+scripts/            Python generators for the ASCII-book SVGs in docs/images/
+docs/               deploy guide, dev log, ERD, test checklist, report/, images/
+docs/design/        Figma links for the current screens (README) and the original profile mockup
+.github/            CI, backups, issue templates, contributing guide, security policy
 ```
 
 ---
@@ -268,9 +271,9 @@ Going online (Vercel or Render, Postgres, real email, daily backups) needs a few
 
 ## Contributing
 
-Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) to get set up (it takes about two minutes) and
-see the conventions, and please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security issues
-privately: see [SECURITY.md](SECURITY.md).
+Contributions are welcome. Read [CONTRIBUTING.md](.github/CONTRIBUTING.md) to get set up (it takes about two minutes) and
+see the conventions, and please follow the [Code of Conduct](.github/CODE_OF_CONDUCT.md). Report security issues
+privately: see [SECURITY.md](.github/SECURITY.md).
 
 ## Credits
 

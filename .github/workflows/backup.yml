@@ -49,7 +49,7 @@ jobs:
         if: steps.secrets.outputs.ready == 'true'
         run: |
           name="kniga-$(date -u +%Y-%m-%dT%H-%M)"
-          node server/backup.js dump "$RUNNER_TEMP/$name.json.gz"
+          node server/tools/backup.js dump "$RUNNER_TEMP/$name.json.gz"
           gpg --batch --yes --pinentry-mode loopback --passphrase-fd 0 --symmetric --cipher-algo AES256 \
             --output "$RUNNER_TEMP/$name.json.gz.gpg" "$RUNNER_TEMP/$name.json.gz" <<< "$BACKUP_PASSPHRASE"
           rm "$RUNNER_TEMP/$name.json.gz"

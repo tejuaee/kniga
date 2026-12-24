@@ -6,7 +6,7 @@ import prettier from 'eslint-config-prettier';
 
 export default [
   {
-    ignores: ['dist/', 'coverage/', 'data/', 'graphify-out/', 'design/', 'node_modules/'],
+    ignores: ['dist/', 'coverage/', 'data/', 'graphify-out/', 'docs/design/', 'node_modules/'],
   },
   js.configs.recommended,
 

@@ -100,9 +100,9 @@ html[data-theme='christmas'] body::after {
   z-index: -1;
   pointer-events: none;
   background:
-    url('./assets/christmas/branch.svg') right -40px top 46px / min(520px, 42vw) auto no-repeat,
-    url('./assets/christmas/forest.svg') center bottom / 1600px 200px repeat-x,
-    url('./assets/christmas/snow.svg') 0 0 / 640px 640px;
+    url('../assets/christmas/branch.svg') right -40px top 46px / min(520px, 42vw) auto no-repeat,
+    url('../assets/christmas/forest.svg') center bottom / 1600px 200px repeat-x,
+    url('../assets/christmas/snow.svg') 0 0 / 640px 640px;
   opacity: 0.32;
   animation: xmas-snow 240s linear infinite;
 }
@@ -521,7 +521,7 @@ html[data-theme='christmas'] .action-panel .toggle::before {
   content: '';
   width: 30px;
   height: 32px;
-  background: url('./assets/christmas/ornament-off.svg') center / contain no-repeat;
+  background: url('../assets/christmas/ornament-off.svg') center / contain no-repeat;
   transform-origin: 50% 0;
   opacity: 0.75;
   filter: saturate(0.75);
@@ -532,13 +532,13 @@ html[data-theme='christmas'] .action-panel .toggle:hover::before {
   animation: xmas-swing 0.9s ease-in-out;
 }
 html[data-theme='christmas'] .action-panel .toggle.is-read::before {
-  background-image: url('./assets/christmas/ornament-read.svg');
+  background-image: url('../assets/christmas/ornament-read.svg');
 }
 html[data-theme='christmas'] .action-panel .toggle.is-liked::before {
-  background-image: url('./assets/christmas/ornament-like.svg');
+  background-image: url('../assets/christmas/ornament-like.svg');
 }
 html[data-theme='christmas'] .action-panel .toggle.is-want::before {
-  background-image: url('./assets/christmas/ornament-want.svg');
+  background-image: url('../assets/christmas/ornament-want.svg');
 }
 html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-want)::before {
   opacity: 0.95;
@@ -551,26 +551,26 @@ html[data-theme='christmas'] .action-panel .toggle:is(.is-read, .is-liked, .is-w
 /* Ratings are gold ornaments (halves are half filled) and likes are red ones. The drawn star or heart stays in the
    page, hidden, so sizes, clicks and labels don't change. */
 html[data-theme='christmas'] :is(.star, .heart, .like-icon, .like-btn svg) {
-  background: url('./assets/christmas/bauble-off.svg') center / contain no-repeat;
+  background: url('../assets/christmas/bauble-off.svg') center / contain no-repeat;
 }
 html[data-theme='christmas'] :is(.star, .heart, .like-icon, .like-btn svg) path {
   visibility: hidden;
 }
 html[data-theme='christmas'] .star[data-fill='1'] {
-  background-image: url('./assets/christmas/bauble-full.svg');
+  background-image: url('../assets/christmas/bauble-full.svg');
 }
 html[data-theme='christmas'] .star[data-fill='0.5'] {
-  background-image: url('./assets/christmas/bauble-half.svg');
+  background-image: url('../assets/christmas/bauble-half.svg');
 }
 html[data-theme='christmas'] :is(.heart, .like-icon--on, .like-btn.is-on svg) {
-  background-image: url('./assets/christmas/bauble-like.svg');
+  background-image: url('../assets/christmas/bauble-like.svg');
 }
 /* Like the stars, small read-only ratings don't show the empty ones. */
 html[data-theme='christmas'] .stars:not(.stars--full) .star[data-fill='0'] {
   background-image: none;
 }
 html[data-theme='christmas'] .action-panel .stars .star[data-fill='0'] {
-  background-image: url('./assets/christmas/bauble-off.svg');
+  background-image: url('../assets/christmas/bauble-off.svg');
 }
 html[data-theme='christmas'] .like-btn:hover svg {
   transform-origin: 50% 0;
@@ -908,9 +908,9 @@ html[data-theme='christmas'] .xmas-premium {
   inset: 0;
   z-index: -1;
   background:
-    url('./assets/christmas/branch.svg') right -20px top 14px / 70% auto no-repeat,
-    url('./assets/christmas/forest.svg') center bottom / 640px 70px repeat-x,
-    url('./assets/christmas/snow.svg') 0 0 / 260px 260px;
+    url('../assets/christmas/branch.svg') right -20px top 14px / 70% auto no-repeat,
+    url('../assets/christmas/forest.svg') center bottom / 640px 70px repeat-x,
+    url('../assets/christmas/snow.svg') 0 0 / 260px 260px;
   opacity: 0.4;
   animation: xmas-preview-snow 90s linear infinite;
 }

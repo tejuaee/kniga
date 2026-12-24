@@ -4,9 +4,9 @@ import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './auth';
 import { App } from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import './styles.css';
-import './dark.css';
-import './christmas.css';
+import './styles/styles.css';
+import './styles/dark.css';
+import './styles/christmas.css';
 import { restoreTheme } from './theme';
 
 restoreTheme();

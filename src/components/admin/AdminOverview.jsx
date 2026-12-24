@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { api, ApiError } from '../api';
-import { dollars } from '../money';
-import { timeAgo } from '../time';
-import { MonthBars } from './MonthBars';
-import { Loading } from './States';
+import { api, ApiError } from '../../api';
+import { dollars } from '../../money';
+import { timeAgo } from '../../time';
+import { MonthBars } from '../MonthBars';
+import { Loading } from '../States';
 
 /** Admin → Overview: how the site is doing, without opening the database. */
 export function AdminOverview() {

@@ -1411,7 +1411,7 @@ img {
   margin-top: 6px;
 }
 
-/* Profile (Letterboxd-style; layout from design/profile-mockup, colours from the Figma tokens) */
+/* Profile (Letterboxd-style; layout from docs/design/profile-mockup, colours from the Figma tokens) */
 .profile {
   gap: 36px;
 }

@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const ROOT = join(import.meta.dirname, '..');
+const ROOT = join(import.meta.dirname, '..', '..');
 export const SCHEMA = join(ROOT, 'server', 'db', 'schema.sqlite.sql');
 export const OUT = join(ROOT, 'docs', 'ERD.md');
 
