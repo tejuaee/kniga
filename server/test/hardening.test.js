@@ -135,7 +135,7 @@ describe('Vercel', () => {
 
 test('every `npm run` command in the docs exists', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
-  for (const file of ['README.md', 'CONTRIBUTING.md', 'docs/DEPLOY.md', 'docs/TEST-CHECKLIST.md'])
+  for (const file of ['README.md', '.github/CONTRIBUTING.md', 'docs/DEPLOY.md', 'docs/TEST-CHECKLIST.md'])
     for (const [, name] of readFileSync(file, 'utf8').matchAll(/npm run ([a-z][\w:-]*)/g))
       assert.ok(name && scripts[name], `${file}: npm run ${name}`);
 });

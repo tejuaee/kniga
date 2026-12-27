@@ -35,8 +35,8 @@ export function AuthProvider({ children }) {
     setUser(user);
   };
   // DEV ONLY: sign in as the shared dummy guest account (server route exists only outside production).
-  const devGuestLogin = async () => {
-    const { user } = await api('/auth/dev-guest', 'POST');
+  const devGuestLogin = async (admin = false) => {
+    const { user } = await api('/auth/dev-guest', 'POST', { admin });
     setUser(user);
   };
   const logout = async () => {

@@ -8,6 +8,7 @@ export const GOOGLE_ERRORS = {
   google_cancelled: 'Google sign-in was cancelled.',
   google_state: 'That sign-in took too long or came from somewhere else. Please try again.',
   google_unverified: "Your Google account's email isn't verified, so we can't use it to sign you in.",
+  suspended: 'This account is suspended. Contact a Kniga admin.',
   google_failed: "We couldn't sign you in with Google. Please try again.",
 };
 

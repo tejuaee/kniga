@@ -170,7 +170,7 @@ describe('email', () => {
 
 describe('backup and restore', () => {
   test('lists every table, parents before children', () => {
-    assert.equal(TABLES.length, 20);
+    assert.equal(TABLES.length, 21);
     assert.ok(TABLES.indexOf('users') < TABLES.indexOf('log_entries'));
     assert.ok(TABLES.indexOf('comments') < TABLES.indexOf('notifications'));
     assert.equal(TABLES.at(-1), 'user_images');

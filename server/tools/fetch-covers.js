@@ -3,8 +3,8 @@
 //
 //   npm run covers                 # books without a cover
 //   npm run covers -- --all        # re-check every book
-import { openDb } from './db/index.js';
-import { searchDocs, coverUrl, workId } from './open-library.js';
+import { openDb } from '../db/index.js';
+import { searchDocs, coverUrl, workId } from '../open-library.js';
 
 const db = await openDb();
 const all = process.argv.includes('--all');

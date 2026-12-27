@@ -214,6 +214,7 @@ export function oauthRouter(db, google) {
 
       const user = await userForGoogle(db, profile);
       if (!user) return fail(res, 'google_failed');
+      if (user.suspended_at) return fail(res, 'suspended');
       await createSession(db, res, user.id, true);
       res.redirect(safeNext(saved.next));
     }),

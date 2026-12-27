@@ -2,7 +2,7 @@
 import { Router } from 'express';
 import { now, escapeLike, count } from './db/index.js';
 import { HttpError, h, isId } from './http.js';
-import { requireAuth, currentUser } from './auth.js';
+import { requireAuth, currentUser, isPatron } from './auth.js';
 import { toBook, pageParam, SEARCH_PAGE } from './books.js';
 import { listEntries } from './logs.js';
 import { notify, unnotify } from './social.js';
@@ -124,7 +124,7 @@ async function readerCards(db, viewerId, from, params) {
  */
 async function findUser(db, username) {
   const row = await db.get(
-    `SELECT id, username, bio, avatar_url, cover_url, is_patron, role, created_at FROM users
+    `SELECT id, username, bio, avatar_url, cover_url, is_patron, patron_until, role, created_at FROM users
      WHERE lower(username) = lower(?)`,
     [String(username)],
   );
@@ -218,8 +218,8 @@ export function usersRouter(db) {
           username: row.username,
           bio: row.bio,
           avatarUrl: row.avatar_url,
-          coverUrl: row.is_patron ? row.cover_url : null,
-          patron: Boolean(row.is_patron),
+          coverUrl: isPatron(row) ? row.cover_url : null,
+          patron: isPatron(row),
           role: row.role,
           createdAt: row.created_at,
         },

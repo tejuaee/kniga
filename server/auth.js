@@ -63,6 +63,8 @@ const DUMMY_HASH = hashPassword(randomBytes(12).toString('hex'));
 // Its password is a random hash, so it can't be logged into through the normal form.
 // It is a Patron, so Patron-only features can be tried.
 const DEV_GUEST = { username: 'dev_guest', email: 'dev_guest@kniga.local', bio: 'Developer guest account.' };
+// The same, with the admin role, to try /admin. Exists only where the guest does: never in production.
+const DEV_ADMIN = { username: 'dev_admin', email: 'dev_admin@kniga.local', bio: 'Developer admin account.' };
 
 // ---------- tokens
 /** @param {string} s */
@@ -70,6 +72,12 @@ const sha256 = (s) => createHash('sha256').update(s).digest('hex');
 const newToken = () => randomBytes(32).toString('base64url');
 
 // ---------- users
+/**
+ * Patron right now: given by an admin (is_patron), or bought and not run out yet (patron_until).
+ * @param {Row} u  a `users` row
+ */
+export const isPatron = (u) => Boolean(u.is_patron) || (u.patron_until ?? '') > now();
+
 /**
  * @param {Row} u  a `users` row
  * @returns {PublicUser}
@@ -81,8 +89,8 @@ export const toPublicUser = (u) => ({
   bio: u.bio,
   avatarUrl: u.avatar_url,
   // A cover only shows while the reader is a Patron (it comes back if they become one again).
-  coverUrl: u.is_patron ? (u.cover_url ?? null) : null,
-  patron: Boolean(u.is_patron),
+  coverUrl: isPatron(u) ? (u.cover_url ?? null) : null,
+  patron: isPatron(u),
   // Light (the default), Dark or Christmas (free; with CHRISTMAS_PAID=true only after a verified purchase).
   theme:
     u.christmas_mode && (christmasIsFree() || u.christmas_unlocked_at) ? 'christmas' : u.dark_mode ? 'dark' : 'light',
@@ -201,7 +209,7 @@ export function loadUser(db) {
     if (token) {
       const row = await db.get(
         `SELECT u.* FROM sessions s JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = ? AND s.expires_at > ?`,
+         WHERE s.token_hash = ? AND s.expires_at > ? AND u.suspended_at IS NULL`,
         [sha256(token), now()],
       );
       if (row) {
@@ -342,6 +350,7 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
         ? await verifyPassword(password, user.password_hash)
         : (await verifyPassword(password, await DUMMY_HASH), false);
       if (!user || !ok) throw new HttpError(401, 'Incorrect email/username or password.');
+      if (user.suspended_at) throw new HttpError(403, 'This account is suspended. Contact a Kniga admin.');
 
       loginLimiter.reset(limitKey);
       await createSession(db, res, user.id, remember);
@@ -359,22 +368,27 @@ export function authRouter(db, { signupLimit = 20, devGuest = false } = {}) {
     );
     r.post(
       '/dev-guest',
-      h(async (_req, res) => {
-        let user = await db.get('SELECT * FROM users WHERE lower(username) = lower(?)', [DEV_GUEST.username]);
+      h(async (req, res) => {
+        const account = req.body?.admin === true ? DEV_ADMIN : DEV_GUEST;
+        let user = await db.get('SELECT * FROM users WHERE lower(username) = lower(?)', [account.username]);
         if (!user) {
           user = await db.get(
-            `INSERT INTO users (username, email, password_hash, bio, email_verified_at, is_patron)
-             VALUES (?, ?, ?, ?, ?, 1) RETURNING *`,
-            [DEV_GUEST.username, DEV_GUEST.email, await DUMMY_HASH, DEV_GUEST.bio, now()],
+            `INSERT INTO users (username, email, password_hash, bio, email_verified_at)
+             VALUES (?, ?, ?, ?, ?) RETURNING *`,
+            [account.username, account.email, await DUMMY_HASH, account.bio, now()],
           );
           if (!user) throw new Error('INSERT ... RETURNING returned no row');
         }
-        // The guest is a Patron so Patron-only features (profile cover) can be tried without /admin.
-        // Also upgrades a guest row made before this rule.
-        if (!user.is_patron) {
-          user = await db.get('UPDATE users SET is_patron = 1 WHERE id = ? RETURNING *', [user.id]);
-          if (!user) throw new Error('UPDATE ... RETURNING returned no row');
-        }
+        // The guest is a Patron so Patron-only features can be tried; the admin gets the admin role instead.
+        // Every time, so an account changed on /admin (or made before this rule) is put right again.
+        const patron = account === DEV_ADMIN ? user.is_patron : 1;
+        const role = account === DEV_ADMIN ? 'admin' : user.role;
+        user = await db.get('UPDATE users SET is_patron = ?, role = ?, suspended_at = NULL WHERE id = ? RETURNING *', [
+          patron,
+          role,
+          user.id,
+        ]);
+        if (!user) throw new Error('UPDATE ... RETURNING returned no row');
         await createSession(db, res, user.id, true);
         res.json({ user: toPublicUser(user) });
       }),

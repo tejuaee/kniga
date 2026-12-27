@@ -30,6 +30,7 @@ const DEFAULTS = {
   openLibrary: async () => {
     throw new Error('offline');
   },
+  payments: null,
   google: null, // never read real Google settings from the developer's .env
 };
 

@@ -94,6 +94,9 @@ export function migrate(conn) {
   if (!users.has('christmas_mode')) conn.exec('ALTER TABLE users ADD COLUMN christmas_mode INTEGER NOT NULL DEFAULT 0');
   // Free dark theme preference.
   if (!users.has('dark_mode')) conn.exec('ALTER TABLE users ADD COLUMN dark_mode INTEGER NOT NULL DEFAULT 0');
+  // Bought Patron membership (end date), and accounts an admin suspended.
+  if (!users.has('patron_until')) conn.exec('ALTER TABLE users ADD COLUMN patron_until TEXT');
+  if (!users.has('suspended_at')) conn.exec('ALTER TABLE users ADD COLUMN suspended_at TEXT');
 
   // Week 14: notifications about critic requests. SQLite can't change a CHECK, so the table is rebuilt.
   const row = /** @type {{ sql: string } | undefined} */ (

@@ -23,6 +23,7 @@ import { Settings } from './pages/Settings';
 import { CriticRequest } from './pages/CriticRequest';
 import { Landing } from './pages/Landing';
 import { Admin } from './pages/Admin';
+import { Patron } from './pages/Patron';
 
 /** Nav bar + page, for signed-in readers. A crash inside one page doesn't take down the nav. */
 function Shell({ children }) {
@@ -130,6 +131,7 @@ export function App() {
         <Route path="/settings" element={<Settings />} />
         <Route path="/critic" element={<CriticRequest />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/patron" element={<Patron />} />
         <Route path="/u/:username/followers" element={<Follows kind="followers" />} />
         <Route path="/u/:username/following" element={<Follows kind="following" />} />
       </Route>

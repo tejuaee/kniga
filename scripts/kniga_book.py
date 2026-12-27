@@ -3,7 +3,7 @@
 
     python3 scripts/kniga_book.py                # play in the terminal (Ctrl+C to stop)
     python3 scripts/kniga_book.py --once         # play one loop and exit
-    python3 scripts/kniga_book.py --svg docs/kniga-book.svg   # rebuild the README animation
+    python3 scripts/kniga_book.py --svg docs/images/kniga-book.svg   # rebuild the README animation
 """
 import argparse
 import os

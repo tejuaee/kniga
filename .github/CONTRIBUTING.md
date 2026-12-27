@@ -66,5 +66,5 @@ chore(deps): bump vite to 5.4.9
 
 Use the issue templates. For security problems, see [SECURITY.md](SECURITY.md) and report privately.
 
-By contributing you agree that your work is released under the [MIT License](LICENSE), and to follow our
+By contributing you agree that your work is released under the [MIT License](../LICENSE), and to follow our
 [Code of Conduct](CODE_OF_CONDUCT.md).

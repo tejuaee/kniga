@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { format, resolveConfig } from 'prettier';
-import { OUT, SCHEMA, buildErd, parseSchema } from '../erd.js';
+import { OUT, SCHEMA, buildErd, parseSchema } from '../tools/erd.js';
 
 test('docs/ERD.md matches the schema (run `npm run erd` after changing it)', async () => {
   const options = { ...(await resolveConfig(OUT)), filepath: OUT };

@@ -32,11 +32,11 @@ export function Login() {
   };
 
   // DEV ONLY: skip the form and use the shared dummy guest account.
-  const guest = async () => {
+  const guest = async (admin) => {
     setBusy(true);
     setError(null);
     try {
-      await devGuestLogin();
+      await devGuestLogin(admin);
     } catch (err) {
       setError(err instanceof ApiError ? err : new ApiError(0, 'Could not reach Kniga. Check your connection.'));
       setBusy(false);
@@ -86,9 +86,14 @@ export function Login() {
         </button>
         <GoogleButton />
         {import.meta.env.DEV && (
-          <button type="button" className="btn btn--ghost btn--block" onClick={guest} disabled={busy}>
-            Continue as dev guest
-          </button>
+          <>
+            <button type="button" className="btn btn--ghost btn--block" onClick={() => guest(false)} disabled={busy}>
+              Continue as dev guest
+            </button>
+            <button type="button" className="btn btn--ghost btn--block" onClick={() => guest(true)} disabled={busy}>
+              Continue as dev admin
+            </button>
+          </>
         )}
         <p className="auth-form__switch">
           New to Kniga? <Link to="/signup">Create an account</Link>

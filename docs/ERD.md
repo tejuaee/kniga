@@ -25,6 +25,8 @@ erDiagram
     TEXT christmas_unlocked_at "optional"
     INTEGER christmas_mode
     INTEGER dark_mode
+    TEXT patron_until "optional"
+    TEXT suspended_at "optional"
   }
   sessions {
     TEXT token_hash PK
@@ -153,6 +155,18 @@ erDiagram
     TEXT created_at
     TEXT reviewed_at "optional"
   }
+  payments {
+    INTEGER id PK
+    INTEGER user_id FK "optional"
+    TEXT plan "month | year"
+    INTEGER amount_cents
+    TEXT provider "stripe | demo"
+    TEXT provider_ref UK
+    INTEGER is_test
+    TEXT status "pending | paid"
+    TEXT created_at
+    TEXT paid_at "optional"
+  }
   user_images {
     INTEGER user_id PK, FK
     TEXT kind PK "avatar | cover"
@@ -184,6 +198,7 @@ erDiagram
   lists ||--o{ list_items : "list_id"
   books ||--o{ list_items : "book_id"
   users ||--o{ critic_requests : "user_id"
+  users ||--o{ payments : "user_id"
   users ||--o{ user_images : "user_id"
 ```
 
@@ -193,25 +208,26 @@ and `target_id`. That link can't be a foreign key, so it isn't drawn: `target_ty
 
 ## Tables
 
-| Table                 | What it holds                                                                                                                                                                                                                                        |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `users`               | Readers' accounts. role: reader, critic (approved by an admin) or admin.                                                                                                                                                                             |
-| `sessions`            | Signed-in browsers. Only a hash of the session cookie is stored.                                                                                                                                                                                     |
-| `email_verifications` | Links that confirm an email address (sign-up, changed email).                                                                                                                                                                                        |
-| `password_resets`     | Password reset links: single-use, expire after an hour. Only the hash of the token is stored.                                                                                                                                                        |
-| `oauth_accounts`      | Sign-in with an outside account (Google). provider_user_id is the provider's stable id ("sub"), never the email.                                                                                                                                     |
-| `books`               | The book catalog, filled from Open Library.                                                                                                                                                                                                          |
-| `log_entries`         | Diary entries: a reader read a book on a day, with a rating, review, spoiler and re-read flags.                                                                                                                                                      |
-| `tags`                | Tag names, shared by every reader.                                                                                                                                                                                                                   |
-| `entry_tags`          | Which tags a diary entry has.                                                                                                                                                                                                                        |
-| `user_books`          | A reader's status for a book: read, liked (♥), want to read.                                                                                                                                                                                         |
-| `favorite_books`      | A profile's Top 4 books (position 1–4).                                                                                                                                                                                                              |
-| `follows`             | follower_id follows followee_id                                                                                                                                                                                                                      |
-| `likes`               | Likes and comments. target_type says what is liked/commented: 'entry' (a log / review) or 'list'.                                                                                                                                                    |
-| `dislikes`            | Dislikes: same shape as likes. A reader has a like OR a dislike on something, never both (the server makes sure).                                                                                                                                    |
-| `comments`            | Comments on reviews and lists (see target_type).                                                                                                                                                                                                     |
-| `notifications`       | Notifications: user_id is who gets it, actor_id is who did it. critic_approved / critic_rejected: an admin decided on the reader's critic request (actor = the admin).                                                                               |
-| `lists`               | Lists: a reader's named, ordered collection of books. is_public = 0 hides it from everyone but the owner.                                                                                                                                            |
-| `list_items`          | One row per book in a list. position = 1, 2, 3 … (the list's order).                                                                                                                                                                                 |
-| `critic_requests`     | Requests to be verified as a critic. links is a JSON array of URLs to the reader's published reviews. An admin sets status to 'approved' (and users.role to 'critic') or 'rejected'. One pending request per reader.                                 |
-| `user_images`         | Uploaded pictures: a reader's profile photo and (Patrons only) profile cover, one of each. Kept in the database so they survive restarts on hosts without a disk. users.avatar_url / cover_url point at /api/images/<user_id>/<kind>?v=<updated_at>. |
+| Table                 | What it holds                                                                                                                                                                                                                                                   |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `users`               | Readers' accounts. role: reader, critic (approved by an admin) or admin.                                                                                                                                                                                        |
+| `sessions`            | Signed-in browsers. Only a hash of the session cookie is stored.                                                                                                                                                                                                |
+| `email_verifications` | Links that confirm an email address (sign-up, changed email).                                                                                                                                                                                                   |
+| `password_resets`     | Password reset links: single-use, expire after an hour. Only the hash of the token is stored.                                                                                                                                                                   |
+| `oauth_accounts`      | Sign-in with an outside account (Google). provider_user_id is the provider's stable id ("sub"), never the email.                                                                                                                                                |
+| `books`               | The book catalog, filled from Open Library.                                                                                                                                                                                                                     |
+| `log_entries`         | Diary entries: a reader read a book on a day, with a rating, review, spoiler and re-read flags.                                                                                                                                                                 |
+| `tags`                | Tag names, shared by every reader.                                                                                                                                                                                                                              |
+| `entry_tags`          | Which tags a diary entry has.                                                                                                                                                                                                                                   |
+| `user_books`          | A reader's status for a book: read, liked (♥), want to read.                                                                                                                                                                                                    |
+| `favorite_books`      | A profile's Top 4 books (position 1–4).                                                                                                                                                                                                                         |
+| `follows`             | follower_id follows followee_id                                                                                                                                                                                                                                 |
+| `likes`               | Likes and comments. target_type says what is liked/commented: 'entry' (a log / review) or 'list'.                                                                                                                                                               |
+| `dislikes`            | Dislikes: same shape as likes. A reader has a like OR a dislike on something, never both (the server makes sure).                                                                                                                                               |
+| `comments`            | Comments on reviews and lists (see target_type).                                                                                                                                                                                                                |
+| `notifications`       | Notifications: user_id is who gets it, actor_id is who did it. critic_approved / critic_rejected: an admin decided on the reader's critic request (actor = the admin).                                                                                          |
+| `lists`               | Lists: a reader's named, ordered collection of books. is_public = 0 hides it from everyone but the owner.                                                                                                                                                       |
+| `list_items`          | One row per book in a list. position = 1, 2, 3 … (the list's order).                                                                                                                                                                                            |
+| `critic_requests`     | Requests to be verified as a critic. links is a JSON array of URLs to the reader's published reviews. An admin sets status to 'approved' (and users.role to 'critic') or 'rejected'. One pending request per reader.                                            |
+| `payments`            | Patron memberships that were bought (payments.js). provider_ref is the checkout's id at the provider. is_test = 1: no real money moved (demo checkout, or Stripe test keys). user_id becomes NULL when the account is deleted, so the income totals stay right. |
+| `user_images`         | Uploaded pictures: a reader's profile photo and (Patrons only) profile cover, one of each. Kept in the database so they survive restarts on hosts without a disk. users.avatar_url / cover_url point at /api/images/<user_id>/<kind>?v=<updated_at>.            |

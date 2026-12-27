@@ -1,3 +1,22 @@
 {
-  "python.terminal.useEnvFile": true
+  "python.terminal.useEnvFile": true,
+
+  // Keep the file tree short: generated folders are hidden, and config files fold under the file they belong to.
+  "files.exclude": {
+    "node_modules": true,
+    "dist": true,
+    "coverage": true,
+    "graphify-out": true,
+    "supabase/.temp": true,
+    ".playwright-mcp": true
+  },
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "package.json": "package-lock.json, tsconfig*.json, eslint.config.js, vite.config.js, .prettierrc.json, .prettierignore, .editorconfig",
+    "README.md": "LICENSE, CLAUDE.md",
+    ".env": ".env.example",
+    ".gitignore": ".gitattributes",
+    "vercel.json": "render.yaml"
+  }
 }

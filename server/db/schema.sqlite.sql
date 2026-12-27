@@ -31,7 +31,9 @@ CREATE TABLE IF NOT EXISTS users (
   is_patron         INTEGER NOT NULL DEFAULT 0,
   christmas_unlocked_at TEXT,
   christmas_mode    INTEGER NOT NULL DEFAULT 0,
-  dark_mode         INTEGER NOT NULL DEFAULT 0
+  dark_mode         INTEGER NOT NULL DEFAULT 0,
+  patron_until      TEXT,
+  suspended_at      TEXT
 );
 
 CREATE TABLE IF NOT EXISTS sessions (
@@ -222,6 +224,23 @@ CREATE TABLE IF NOT EXISTS critic_requests (
 );
 CREATE INDEX IF NOT EXISTS critic_requests_user ON critic_requests(user_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS critic_requests_one_pending ON critic_requests(user_id) WHERE status = 'pending';
+
+-- Patron memberships that were bought (payments.js). provider_ref is the checkout's id at the provider. is_test = 1:
+-- no real money moved (demo checkout, or Stripe test keys). user_id becomes NULL when the account is deleted, so the
+-- income totals stay right.
+CREATE TABLE IF NOT EXISTS payments (
+  id           INTEGER PRIMARY KEY,
+  user_id      INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  plan         TEXT NOT NULL CHECK (plan IN ('month', 'year')),
+  amount_cents INTEGER NOT NULL,
+  provider     TEXT NOT NULL CHECK (provider IN ('stripe', 'demo')),
+  provider_ref TEXT NOT NULL UNIQUE,
+  is_test      INTEGER NOT NULL DEFAULT 0,
+  status       TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'paid')),
+  created_at   TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  paid_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS payments_user ON payments (user_id);
 
 -- Uploaded pictures: a reader's profile photo and (Patrons only) profile cover, one of each.
 -- Kept in the database so they survive restarts on hosts without a disk. users.avatar_url / cover_url

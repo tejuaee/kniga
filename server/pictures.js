@@ -103,8 +103,8 @@ export function pictureUploadsRouter(db) {
       if (!KINDS.includes(kind)) throw new HttpError(404, 'Picture not found.');
       const row = await db.get(
         `SELECT i.mime, i.data FROM user_images i JOIN users u ON u.id = i.user_id
-         WHERE i.user_id = ? AND i.kind = ? AND (i.kind <> 'cover' OR u.is_patron = 1)`,
-        [userId, kind],
+         WHERE i.user_id = ? AND i.kind = ? AND (i.kind <> 'cover' OR u.is_patron = 1 OR u.patron_until > ?)`,
+        [userId, kind, now()],
       );
       if (!row) throw new HttpError(404, 'Picture not found.');
       res.set({
