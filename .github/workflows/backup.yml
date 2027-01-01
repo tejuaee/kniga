@@ -55,7 +55,7 @@ jobs:
           rm "$RUNNER_TEMP/$name.json.gz"
           echo "NAME=$name" >> "$GITHUB_ENV"
       - if: steps.secrets.outputs.ready == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ env.NAME }}
           path: ${{ runner.temp }}/${{ env.NAME }}.json.gz.gpg
